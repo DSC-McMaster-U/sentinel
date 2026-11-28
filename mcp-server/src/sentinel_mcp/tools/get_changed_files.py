@@ -4,7 +4,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
-from sentinel_mcp.adapters.github import GitHubAdapterError
+from sentinel_mcp.adapters.exceptions import GitHubAdapterError
 from sentinel_mcp.app import AppContext, mcp
 from sentinel_mcp.schema import ChangedFile
 

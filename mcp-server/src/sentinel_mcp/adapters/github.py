@@ -1,5 +1,5 @@
 import os
-from typing import Any, cast
+from typing import Any
 
 import httpx2
 
@@ -35,17 +35,31 @@ class GitHubAdapter:
         )
 
     async def get_pr_files(self, repo: str, pull_number: int) -> list[dict[str, Any]]:
-        data = await self._get_json(
-            f"/repos/{repo}/pulls/{pull_number}/files?per_page=100",
-            not_found_message=f"Pull request #{pull_number} in '{repo}' was not found.",
-        )
+        files: list[dict[str, Any]] = []
+        next_url: str | None = f"/repos/{repo}/pulls/{pull_number}/files"
+        params: dict[str, Any] | None = {"per_page": 100}
 
-        if not isinstance(data, list):
-            raise GitHubUpstreamError(
-                "Expected a JSON object for a pull request metadata"
+        while next_url is not None:
+            res = await self._get(
+                next_url,
+                params=params,
+                not_found_message=f"Pull request #{pull_number} in '{repo}' was not found.",
             )
 
-        return cast(list[dict[str, Any]], data)
+            try:
+                page = res.json()
+            except ValueError as ex:
+                raise GitHubUpstreamError("GitHub API returned malformed JSON.") from ex
+
+            if not isinstance(page, list):
+                raise GitHubUpstreamError("Expected a JSON array for PR changed files.")
+
+            files.extend(page)
+
+            next_url = res.links.get("next", {}).get("url")
+            params = None
+
+        return files
 
     async def get_repository(self, repo: str) -> dict[str, Any]:
         data = await self._get_json(
@@ -53,14 +67,18 @@ class GitHubAdapter:
         )
         if not isinstance(data, dict):
             raise GitHubUpstreamError(
-                "Expected a JSON object for a pull request metadata"
+                "Expected a JSON object for a pull request metadata."
             )
         return data
 
     async def get_pr(self, repo: str, pull_number: int) -> dict[str, Any]:
-        res = await self.http_client.get(f"/repos/{repo}/pulls/{pull_number}")
-        res.raise_for_status()
-        return res.json()
+        data = await self.http_client.get(f"/repos/{repo}/pulls/{pull_number}")
+        if not isinstance(data, dict):
+            raise GitHubUpstreamError(
+                "Expected a JSON object for a pull request metadata"
+            )
+
+        return data
 
     async def _get(
         self,
