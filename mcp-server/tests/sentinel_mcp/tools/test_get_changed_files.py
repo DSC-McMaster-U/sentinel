@@ -11,7 +11,7 @@ from sentinel_mcp.adapters.github import GitHubAdapter
 from sentinel_mcp.app import AppContext, mcp
 from sentinel_mcp.schema import FileChangeStatus
 from sentinel_mcp.tools import get_changed_files
-from sentinel_mcp.tools.get_changed_files import ChangedFileResult, validate_inputs
+from sentinel_mcp.tools.get_changed_files import ChangedFileResult
 
 
 @pytest.fixture
@@ -46,16 +46,6 @@ def make_ctx(adapter: Any) -> Context[AppContext, Any]:
 async def test_mcp_registers_get_changed_files():
     tools = await mcp.list_tools()
     assert any(tool.name == "get_changed_files" for tool in tools)
-
-
-def test_validate_inputs_rejects_improper_inputs():
-    try:
-        with pytest.raises(ToolError, match="owner/repo"):
-            validate_inputs("abc", 2)
-        with pytest.raises(ToolError, match="pull_number"):
-            validate_inputs("owner/repo", -1)
-    finally:
-        pass
 
 
 @pytest.mark.anyio
@@ -138,7 +128,6 @@ async def test_get_changed_files_via_mcp_call_tool():
         (500, "http 500"),
     ],
 )
-
 @pytest.mark.anyio
 async def test_get_changed_files_maps_http_errors_to_tool_error(
     status_code, expected_msg

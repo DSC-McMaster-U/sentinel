@@ -11,6 +11,10 @@ class GitHubNotFoundError(GitHubAdapterError):
     """Raised when a repository or pull request does not exist or is inaccessible."""
 
 
+class GitHubInvalidInputError(GitHubAdapterError):
+    """Raised when an invalid input was given to any of the adapter's methods."""
+
+
 class GitHubRateLimitError(GitHubAdapterError):
     """Raised when GitHub rejects requests due to rate limiting."""
 
@@ -31,4 +35,3 @@ class GitHubAuthError(GitHubAdapterError):
 
 class GitHubUpstreamError(GitHubAdapterError):
     """Raised on timeouts, connection errors, 5xx responses, or malformed JSON."""
-

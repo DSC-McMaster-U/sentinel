@@ -9,6 +9,7 @@ from sentinel_mcp.adapters.exceptions import (
     GitHubRateLimitError,
     GitHubUpstreamError,
 )
+from sentinel_mcp.adapters.validators import validate_get_pr_files_inputs
 
 
 class GitHubAdapter:
@@ -35,6 +36,8 @@ class GitHubAdapter:
         )
 
     async def get_pr_files(self, repo: str, pull_number: int) -> list[dict[str, Any]]:
+        validate_get_pr_files_inputs(repo, pull_number)
+
         files: list[dict[str, Any]] = []
         next_url: str | None = f"/repos/{repo}/pulls/{pull_number}/files"
         params: dict[str, Any] | None = {"per_page": 100}
@@ -63,11 +66,11 @@ class GitHubAdapter:
 
     async def get_repository(self, repo: str) -> dict[str, Any]:
         data = await self._get_json(
-            f"/repos/{repo}", not_found_message=f"Repository `{repo} was not found"
+            f"/repos/{repo}", not_found_message=f"Repository '{repo}' was not found"
         )
         if not isinstance(data, dict):
             raise GitHubUpstreamError(
-                "Expected a JSON object for a pull request metadata."
+                "Expected a JSON object for a repository metadata."
             )
         return data
 
@@ -85,7 +88,7 @@ class GitHubAdapter:
         url: str,
         *,
         params: dict[str, Any] | None = None,
-        not_found_message: str = "GitHub resouse was not found.",
+        not_found_message: str = "GitHub resource was not found.",
     ):
         """HTTP Helper for fetching json from the GitHub API, as well as handling exceptions"""
         try:
@@ -124,7 +127,9 @@ class GitHubAdapter:
                 status_code=status,
             ) from ex
         except httpx2.ConnectError as ex:
-            raise GitHubUpstreamError("GitHub API failed to establish connetion.") from ex
+            raise GitHubUpstreamError(
+                "GitHub API failed to establish connetion."
+            ) from ex
         except httpx2.TimeoutException as ex:
             raise GitHubUpstreamError("GitHub API request timed out.") from ex
         except httpx2.RequestError as ex:
