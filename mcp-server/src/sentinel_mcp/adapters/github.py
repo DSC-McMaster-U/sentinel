@@ -72,7 +72,7 @@ class GitHubAdapter:
         return data
 
     async def get_pr(self, repo: str, pull_number: int) -> dict[str, Any]:
-        data = await self.http_client.get(f"/repos/{repo}/pulls/{pull_number}")
+        data = await self._get_json(f"/repos/{repo}/pulls/{pull_number}")
         if not isinstance(data, dict):
             raise GitHubUpstreamError(
                 "Expected a JSON object for a pull request metadata"
@@ -123,6 +123,12 @@ class GitHubAdapter:
                 f"GitHub API returned HTTP {status}.",
                 status_code=status,
             ) from ex
+        except httpx2.ConnectError as ex:
+            raise GitHubUpstreamError("GitHub API failed to establish connetion.") from ex
+        except httpx2.TimeoutException as ex:
+            raise GitHubUpstreamError("GitHub API request timed out.") from ex
+        except httpx2.RequestError as ex:
+            raise GitHubUpstreamError("GitHub API request failed.") from ex
 
     async def _get_json(
         self,

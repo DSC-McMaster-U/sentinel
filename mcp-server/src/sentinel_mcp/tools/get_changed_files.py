@@ -44,7 +44,6 @@ async def get_changed_files(
     try:
         raw_files = await gh.get_pr_files(repository, pull_number)
     except GitHubAdapterError as ex:
-        print(ex)
         raise ToolError(ex.message) from ex
 
     return ChangedFileResult(
