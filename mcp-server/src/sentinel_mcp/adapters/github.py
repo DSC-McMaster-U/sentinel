@@ -1,7 +1,14 @@
 import os
-from typing import Any
+from typing import Any, cast
 
 import httpx2
+
+from sentinel_mcp.adapters.exceptions import (
+    GitHubAuthError,
+    GitHubNotFoundError,
+    GitHubRateLimitError,
+    GitHubUpstreamError,
+)
 
 
 class GitHubAdapter:
@@ -28,11 +35,93 @@ class GitHubAdapter:
         )
 
     async def get_pr_files(self, repo: str, pull_number: int) -> list[dict[str, Any]]:
-        res = await self.http_client.get(
-            f"/repos/{repo}/pulls/{pull_number}/files?per_page=100"
+        data = await self._get_json(
+            f"/repos/{repo}/pulls/{pull_number}/files?per_page=100",
+            not_found_message=f"Pull request #{pull_number} in '{repo}' was not found.",
         )
+
+        if not isinstance(data, list):
+            raise GitHubUpstreamError(
+                "Expected a JSON object for a pull request metadata"
+            )
+
+        return cast(list[dict[str, Any]], data)
+
+    async def get_repository(self, repo: str) -> dict[str, Any]:
+        data = await self._get_json(
+            f"/repos/{repo}", not_found_message=f"Repository `{repo} was not found"
+        )
+        if not isinstance(data, dict):
+            raise GitHubUpstreamError(
+                "Expected a JSON object for a pull request metadata"
+            )
+        return data
+
+    async def get_pr(self, repo: str, pull_number: int) -> dict[str, Any]:
+        res = await self.http_client.get(f"/repos/{repo}/pulls/{pull_number}")
         res.raise_for_status()
         return res.json()
+
+    async def _get(
+        self,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        not_found_message: str = "GitHub resouse was not found.",
+    ):
+        """HTTP Helper for fetching json from the GitHub API, as well as handling exceptions"""
+        try:
+            res = await self.http_client.get(url, params=params)
+            res.raise_for_status()
+            return res
+        except httpx2.HTTPStatusError as ex:
+            status = ex.response.status_code
+
+            if status == 404:
+                raise GitHubNotFoundError(
+                    not_found_message,
+                    status_code=status,
+                ) from ex
+            if status == 429 or (
+                status == 403
+                and ex.response.headers.get("X-RateLimit-Remaining") == "0"
+            ):
+                retry_after = ex.response.headers.get("Retry-After")
+
+                raise GitHubRateLimitError(
+                    "GitHub API rate limit exceeded.",
+                    status_code=status,
+                    retry_after=int(retry_after)
+                    if retry_after and retry_after.isdigit()
+                    else None,
+                ) from ex
+
+            if status in (401, 403):
+                raise GitHubAuthError(
+                    f"GitHub API rejected credentials ({status}).",
+                    status_code=status,
+                ) from ex
+            raise GitHubUpstreamError(
+                f"GitHub API returned HTTP {status}.",
+                status_code=status,
+            ) from ex
+
+    async def _get_json(
+        self,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        not_found_message: str = "GitHub resouse was not found.",
+    ):
+        """HTTP Helper for fetching json from the GitHub API, as well as handling json"""
+        res = await self._get(url, params=params, not_found_message=not_found_message)
+        try:
+            return res.json()
+        except ValueError as ex:
+            raise GitHubUpstreamError(
+                "GitHub API returned malformed JSON.",
+                status_code=res.status_code,
+            ) from ex
 
     async def aclose(self) -> None:
         """Closes the async http client"""
