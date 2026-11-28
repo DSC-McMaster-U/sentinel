@@ -4,6 +4,12 @@ import { coverageNotices, severityCounts } from "@/lib/findings";
 
 import { SeverityBadge } from "./SeverityBadge";
 
+const reportTime = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
 export interface ReportSummaryProps {
   report: ReviewReport;
   /** Findings still awaiting a reviewer decision. */
@@ -24,7 +30,8 @@ export function ReportSummary({ report, openCount }: ReportSummaryProps) {
           <span className="font-mono text-sm font-normal text-slate-500">at {shortSha}</span>
         </h2>
         <p className="text-xs text-slate-500">
-          Generated <time dateTime={report.generated_at}>{new Date(report.generated_at).toLocaleString()}</time>
+          Generated{" "}
+          <time dateTime={report.generated_at}>{reportTime.format(new Date(report.generated_at))} UTC</time>
         </p>
       </div>
 
