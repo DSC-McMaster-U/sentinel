@@ -62,12 +62,19 @@ class GitHubAdapter:
             except ValueError as ex:
                 raise GitHubUpstreamError("GitHub API returned malformed JSON.") from ex
 
-            if not all([isinstance(item, dict) for item in page]):
+            if not isinstance(page, list) and not all(
+                [isinstance(item, dict) for item in page]
+            ):
                 raise GitHubUpstreamError("Expected a JSON array for PR changed files.")
 
             files.extend(page)
 
             next_url = res.links.get("next", {}).get("url")
+
+            if next_url and not next_url.startswith("https://api.github.com"):
+                # TODO: figure out whether or not this should error out or just send back the what has been fetched so far
+                break
+
             params = None
             current_page += 1
 
@@ -75,7 +82,7 @@ class GitHubAdapter:
 
     async def get_repository(self, repo: str) -> dict[str, Any]:
         repo = validate_repo(repo)
-        
+
         data = await self._get_json(
             f"/repos/{repo}", not_found_message=f"Repository '{repo}' was not found"
         )
@@ -142,7 +149,7 @@ class GitHubAdapter:
             ) from ex
         except httpx2.ConnectError as ex:
             raise GitHubUpstreamError(
-                "GitHub API failed to establish connetion."
+                "GitHub API failed to establish connection."
             ) from ex
         except httpx2.TimeoutException as ex:
             raise GitHubUpstreamError("GitHub API request timed out.") from ex
@@ -154,7 +161,7 @@ class GitHubAdapter:
         url: str,
         *,
         params: dict[str, Any] | None = None,
-        not_found_message: str = "GitHub resouse was not found.",
+        not_found_message: str = "GitHub resource was not found.",
     ):
         """HTTP Helper for fetching json from the GitHub API, as well as handling json"""
         res = await self._get(url, params=params, not_found_message=not_found_message)
