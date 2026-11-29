@@ -1,6 +1,10 @@
 import httpx2
 import pytest
-from sentinel_mcp.adapters import GitHubAdapter
+from sentinel_mcp.adapters import (
+    GitHubAdapter,
+    GitHubNotFoundError,
+    GitHubUpstreamError,
+)
 
 
 @pytest.fixture
@@ -56,14 +60,14 @@ async def test_get_pr_files_sends_expected_request_and_returns_json(monkeypatch)
     assert req.method == "GET"
     assert (
         str(req.url)
-        == f"https://api.github.com/repos/{fake_repo}/pulls/1/files"
+        == f"https://api.github.com/repos/{fake_repo}/pulls/1/files?per_page=100"
     )
     assert req.headers["Accept"] == "application/vnd.github+json"
     assert "Authorization" not in req.headers  # since token=""
 
 
 @pytest.mark.anyio
-async def test_get_pr_files_raises_http_status_error_on_404():
+async def test_get_pr_files_raises_not_found_error_on_404():
     # arrange
     def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(404, json={"message": "Not Found"})
@@ -72,15 +76,15 @@ async def test_get_pr_files_raises_http_status_error_on_404():
 
     # act
     try:
-        with pytest.raises(httpx2.HTTPStatusError) as exc_info:
+        with pytest.raises(GitHubNotFoundError) as exc_info:
             await adapter.get_pr_files("DSC-McMaster-U/sentinel", 999)
-        assert exc_info.value.response.status_code == 404
+        assert exc_info.value.status_code == 404
     finally:
         await adapter.aclose()
 
 
 @pytest.mark.anyio
-async def test_get_pr_files_propagates_timeout():
+async def test_get_pr_files_raises_upstream_error_on_timeout():
     # arrange
     def handler(request: httpx2.Request) -> httpx2.Response:
         raise httpx2.ReadTimeout("timed out", request=request)
@@ -89,7 +93,7 @@ async def test_get_pr_files_propagates_timeout():
 
     # act
     try:
-        with pytest.raises(httpx2.TimeoutException):
+        with pytest.raises(GitHubUpstreamError, match="timed out"):
             await adapter.get_pr_files("DSC-McMaster-U/sentinel", 42)
     finally:
         await adapter.aclose()
