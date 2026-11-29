@@ -72,9 +72,10 @@ class GitHubAdapter:
 
             next_url = res.links.get("next", {}).get("url")
 
-            if next_url and not next_url.startswith("https://api.github.com"):
-                # TODO: figure out whether or not this should error out or just send back the what has been fetched so far
-                break
+            if next_url and not next_url.startswith("https://api.github.com/"):
+                raise GitHubUpstreamError(
+                    "GitHub pull request page pagination next url is invalid."
+                )
 
             params = None
             current_page += 1
@@ -97,10 +98,13 @@ class GitHubAdapter:
         repo = validate_repo(repo)
         validate_pull_number(pull_number)
 
-        data = await self._get_json(f"/repos/{repo}/pulls/{pull_number}")
+        data = await self._get_json(
+            f"/repos/{repo}/pulls/{pull_number}",
+            not_found_message=f"Pull request #{pull_number} in '{repo}' was not found.",
+        )
         if not isinstance(data, dict):
             raise GitHubUpstreamError(
-                "Expected a JSON object for a pull request metadata"
+                "Expected a JSON object for a pull request metadata."
             )
 
         return data

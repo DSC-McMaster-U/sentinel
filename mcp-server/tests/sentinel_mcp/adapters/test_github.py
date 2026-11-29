@@ -298,6 +298,36 @@ async def test_get_pr_files_stops_at_max_pages_cap():
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    "bad_next_url",
+    [
+        "https://evil.example.com/repos/owner/repo/pulls/1/files?page=2",
+        "https://api.github.com.evil.com/repos/owner/repo/pulls/1/files?page=2",
+        "http://api.github.com/repos/owner/repo/pulls/1/files?page=2",
+    ],
+)
+async def test_get_pr_files_raises_upstream_on_invalid_pagination_url(bad_next_url):
+    calls = 0
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        nonlocal calls
+        calls += 1
+        return httpx2.Response(
+            200,
+            json=[{"filename": "file_1.py"}],
+            headers={"Link": f'<{bad_next_url}>; rel="next"'},
+        )
+
+    async with GitHubAdapter(
+        token="secret-token", transport=httpx2.MockTransport(handler)
+    ) as adapter:
+        with pytest.raises(GitHubUpstreamError, match="next url is invalid"):
+            await adapter.get_pr_files("owner/repo", 1)
+
+    assert calls == 1
+
+
+@pytest.mark.anyio
 async def test_get_pr_files_raises_upstream_on_malformed_json():
     def handler(request: httpx2.Request) -> httpx2.Response:
         return httpx2.Response(200, content=b"not-json")
