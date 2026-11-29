@@ -9,6 +9,7 @@ from mcp_types import CallToolResult
 from sentinel_mcp.adapters import (
     GitHubAdapter,
     GitHubAuthError,
+    GitHubInvalidInputError,
     GitHubNotFoundError,
     GitHubRateLimitError,
     GitHubUpstreamError,
@@ -124,6 +125,65 @@ async def test_get_changed_files_via_mcp_call_tool():
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize("status", ["copied", "changed", "unchanged"])
+async def test_get_changed_files_handles_extended_github_statuses(status):
+    fake_adapter = FakeGitHubAdapter(
+        response=[
+            {
+                "filename": f"scripts/{status}.sh",
+                "status": status,
+                "additions": 0,
+                "deletions": 0,
+                "patch": None,
+            }
+        ]
+    )
+
+    result = await get_changed_files("owner/repo", 1, make_ctx(fake_adapter))
+
+    assert len(result.files) == 1
+    file = result.files[0]
+    assert file.path == f"scripts/{status}.sh"
+    assert file.status is FileChangeStatus(status)
+    assert file.additions == 0
+    assert file.deletions == 0
+    assert file.patch is None
+    assert file.previous_path is None
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "bad_item",
+    [
+        {"status": "modified", "additions": 1, "deletions": 0},  # missing filename
+        {
+            "filename": "a.py",
+            "status": "unknown",
+            "additions": 1,
+            "deletions": 0,
+        },  # invalid status
+        {
+            "filename": "new.py",
+            "status": "renamed",
+            "additions": 0,
+            "deletions": 0,
+        },  # renamed without previous_filename
+        {
+            "filename": "a.py",
+            "status": "modified",
+            "additions": -1,
+            "deletions": 0,
+        },  # negative additions
+    ],
+)
+async def test_get_changed_files_raises_tool_error_on_malformed_file_entry(bad_item):
+    fake_adapter = FakeGitHubAdapter(response=[bad_item])
+
+    with pytest.raises(ToolError, match="GitHub API response mismatch"):
+        await get_changed_files("owner/repo", 1, make_ctx(fake_adapter))
+
+
+@pytest.mark.anyio
 @pytest.mark.parametrize(
     ("error", "expected_msg"),
     [
@@ -131,6 +191,7 @@ async def test_get_changed_files_via_mcp_call_tool():
         (GitHubAuthError("GitHub API rejected credentials (401).", status_code=401), "rejected credentials"),
         (GitHubRateLimitError("GitHub API rate limit exceeded.", status_code=403), "rate limit"),
         (GitHubUpstreamError("GitHub API returned HTTP 500.", status_code=500), "HTTP 500"),
+        (GitHubInvalidInputError("repository must be in 'owner/repo' format"), "owner/repo"),
     ],
 )
 async def test_get_changed_files_maps_adapter_errors_to_tool_error(

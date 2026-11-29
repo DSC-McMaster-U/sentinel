@@ -62,8 +62,9 @@ class GitHubAdapter:
             except ValueError as ex:
                 raise GitHubUpstreamError("GitHub API returned malformed JSON.") from ex
 
-            if not isinstance(page, list) and not all(
-                [isinstance(item, dict) for item in page]
+            if not isinstance(page, list) or (
+                isinstance(page, list)
+                and not all([isinstance(item, dict) for item in page])
             ):
                 raise GitHubUpstreamError("Expected a JSON array for PR changed files.")
 
