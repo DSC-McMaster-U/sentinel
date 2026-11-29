@@ -10,7 +10,7 @@ from sentinel_mcp.adapters.exceptions import (
     GitHubRateLimitError,
     GitHubUpstreamError,
 )
-from sentinel_mcp.adapters.validators import validate_get_pr_files_inputs
+from sentinel_mcp.adapters.validators import validate_pull_number, validate_repo
 
 
 class GitHubAdapter:
@@ -37,7 +37,8 @@ class GitHubAdapter:
         )
 
     async def get_pr_files(self, repo: str, pull_number: int) -> list[dict[str, Any]]:
-        validate_get_pr_files_inputs(repo, pull_number)
+        repo = validate_repo(repo)
+        validate_pull_number(pull_number)
 
         files: list[dict[str, Any]] = []
         next_url: str | None = f"/repos/{repo}/pulls/{pull_number}/files"
@@ -73,6 +74,8 @@ class GitHubAdapter:
         return files
 
     async def get_repository(self, repo: str) -> dict[str, Any]:
+        repo = validate_repo(repo)
+        
         data = await self._get_json(
             f"/repos/{repo}", not_found_message=f"Repository '{repo}' was not found"
         )
@@ -83,6 +86,9 @@ class GitHubAdapter:
         return data
 
     async def get_pr(self, repo: str, pull_number: int) -> dict[str, Any]:
+        repo = validate_repo(repo)
+        validate_pull_number(pull_number)
+
         data = await self._get_json(f"/repos/{repo}/pulls/{pull_number}")
         if not isinstance(data, dict):
             raise GitHubUpstreamError(
