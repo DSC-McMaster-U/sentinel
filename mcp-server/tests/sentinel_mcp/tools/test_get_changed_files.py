@@ -1,13 +1,18 @@
 from typing import Any, cast
 
-import httpx2
 import pytest
 from mcp.server.context import ServerRequestContext
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.session import ServerSession
 from mcp_types import CallToolResult
-from sentinel_mcp.adapters.github import GitHubAdapter
+from sentinel_mcp.adapters import (
+    GitHubAdapter,
+    GitHubAuthError,
+    GitHubNotFoundError,
+    GitHubRateLimitError,
+    GitHubUpstreamError,
+)
 from sentinel_mcp.app import AppContext, mcp
 from sentinel_mcp.schema import FileChangeStatus
 from sentinel_mcp.tools import get_changed_files
@@ -120,21 +125,16 @@ async def test_get_changed_files_via_mcp_call_tool():
 
 @pytest.mark.anyio
 @pytest.mark.parametrize(
-    ("status_code", "expected_msg"),
+    ("error", "expected_msg"),
     [
-        (404, "not found"),
-        (401, "GITHUB_TOKEN"),
-        (403, "rate limits"),
-        (500, "http 500"),
+        (GitHubNotFoundError("Pull request #1 in 'o/r' was not found.", status_code=404), "not found"),
+        (GitHubAuthError("GitHub API rejected credentials (401).", status_code=401), "rejected credentials"),
+        (GitHubRateLimitError("GitHub API rate limit exceeded.", status_code=403), "rate limit"),
+        (GitHubUpstreamError("GitHub API returned HTTP 500.", status_code=500), "HTTP 500"),
     ],
 )
-@pytest.mark.anyio
-async def test_get_changed_files_maps_http_errors_to_tool_error(
-    status_code, expected_msg
+async def test_get_changed_files_maps_adapter_errors_to_tool_error(
+    error, expected_msg
 ):
-    request = httpx2.Request("GET", "https://api.github.com/repos/o/r/pulls/1/files")
-    response = httpx2.Response(status_code, request=request)
-    err = httpx2.HTTPStatusError("error", request=request, response=response)
-
     with pytest.raises(ToolError, match=expected_msg):
-        await get_changed_files("o/r", 1, ctx=make_ctx(FakeGitHubAdapter(error=err)))
+        await get_changed_files("o/r", 1, ctx=make_ctx(FakeGitHubAdapter(error=error)))
