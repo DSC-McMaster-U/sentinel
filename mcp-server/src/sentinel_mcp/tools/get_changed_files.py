@@ -15,14 +15,17 @@ class ChangedFileResult(BaseModel):
 
 # already tested in backend
 def _normalize_changed_file(raw_file: dict[str, Any]) -> ChangedFile:
-    return ChangedFile(
-        path=raw_file["filename"],
-        status=raw_file["status"],
-        additions=raw_file["additions"],
-        deletions=raw_file["deletions"],
-        patch=raw_file.get("patch"),
-        previous_path=raw_file.get("previous_filename"),
-    )
+    try:
+        return ChangedFile(
+            path=raw_file["filename"],
+            status=raw_file["status"],
+            additions=raw_file["additions"],
+            deletions=raw_file["deletions"],
+            patch=raw_file.get("patch"),
+            previous_path=raw_file.get("previous_filename"),
+        )
+    except (KeyError, ValueError, TypeError):
+        raise ToolError("GitHub API response mismatch.")
 
 
 @mcp.tool()

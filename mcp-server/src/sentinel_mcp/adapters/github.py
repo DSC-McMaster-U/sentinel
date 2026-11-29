@@ -1,5 +1,6 @@
 import os
-from typing import Any
+from types import TracebackType
+from typing import Any, Self
 
 import httpx2
 
@@ -41,8 +42,14 @@ class GitHubAdapter:
         files: list[dict[str, Any]] = []
         next_url: str | None = f"/repos/{repo}/pulls/{pull_number}/files"
         params: dict[str, Any] | None = {"per_page": 100}
+        max_pages = 50
+        current_page = 0
 
         while next_url is not None:
+            # we do not want a possible cyclic search of > 5000 files
+            if current_page == max_pages:
+                break
+
             res = await self._get(
                 next_url,
                 params=params,
@@ -54,13 +61,14 @@ class GitHubAdapter:
             except ValueError as ex:
                 raise GitHubUpstreamError("GitHub API returned malformed JSON.") from ex
 
-            if not isinstance(page, list):
+            if not all([isinstance(item, dict) for item in page]):
                 raise GitHubUpstreamError("Expected a JSON array for PR changed files.")
 
             files.extend(page)
 
             next_url = res.links.get("next", {}).get("url")
             params = None
+            current_page += 1
 
         return files
 
@@ -155,3 +163,15 @@ class GitHubAdapter:
     async def aclose(self) -> None:
         """Closes the async http client"""
         await self.http_client.aclose()
+
+    async def __aenter__(self) -> Self:
+        """Allows for 'async with GitHubAdapter() as gh' syntax"""
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
+        await self.aclose()
