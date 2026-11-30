@@ -162,13 +162,13 @@ This prevents the model from guessing when security analysis is required.
 
 ## Project Timeline
 
-Sentinel will follow six sprints beginning November 9, 2026, with an optional holiday buffer and a light showcase week. Most sprints are two weeks; Sprint 2 runs three weeks and Sprint 3 is a lighter one-week sprint during December exams. Sprint 4 ends with an MVP demo for the mid-year showcase (January 18–22, 2027). The end-of-year showcase is expected around April 2027, which leaves room after Sprint 6 for polish and post-beta work. Dates and deliverables are planning targets and may be adjusted based on team capacity, exams, integration progress, and technical discoveries.
+Sentinel will follow six sprints beginning November 9, 2026, with an optional holiday buffer and a light showcase week. Sprints are two weeks; Sprint 3 is lighter because of December exams, and work that isn't finished in Sprint 2 carries into it. Sprint 4 ends with an MVP demo for the mid-year showcase (January 18–22, 2027). The end-of-year showcase is expected around April 2027, which leaves room after Sprint 6 for polish and post-beta work. Dates and deliverables are planning targets and may be adjusted based on team capacity, exams, integration progress, and technical discoveries.
 
 | Period | Dates | Primary focus | Target outcome |
 |---|---|---|---|
 | Sprint 1 | Nov 9–22, 2026 | Foundation and shared contracts | Sample PR flows through FastAPI, mock LangGraph agents, and structured findings |
-| Sprint 2 | Nov 23–Dec 12, 2026 | Real dependency and CI/CD checks; GitHub intake | First deterministic security findings with evidence on real or representative PR inputs |
-| Sprint 3 | Dec 13–20, 2026 | Integration week (light, during exams) | Real checks run through the workflow; a sample PR produces a structured report |
+| Sprint 2 | Nov 23–Dec 6, 2026 | Real dependency and CI/CD checks; GitHub intake | First deterministic security findings with evidence on real or representative PR inputs |
+| Sprint 3 | Dec 7–20, 2026 | Integration (light, during exams) | Real checks run through the workflow; a sample PR produces a structured report |
 | Holiday buffer | Dec 21, 2026–Jan 3, 2027 | Optional async fixes, documentation and rest | No mandatory sprint commitments |
 | Sprint 4 | Jan 4–17, 2027 | MVP and showcase demo | Live PR-to-report flow with a basic findings page, ready to present |
 | Showcase week | Jan 18–22, 2027 | Mid-year showcase | Present the MVP; bug fixes only |
@@ -187,7 +187,7 @@ Sentinel will follow six sprints beginning November 9, 2026, with an optional ho
 
 **Out of scope for Sprint 1:** production-grade LLM analysis, full vulnerability intelligence, live GitHub publication, production deployment, and a fully integrated frontend. Mock data is acceptable for the first vertical slice.
 
-### Sprint 2: Security Checks and GitHub Intake (November 23–December 12)
+### Sprint 2: Security Checks and GitHub Intake (November 23–December 6)
 
 - Receive and validate GitHub webhook events; retrieve PR metadata and diffs with least-privilege access.
 - Implement initial deterministic dependency and GitHub Actions checks using Sprint 1 rules and fixtures.
@@ -196,13 +196,13 @@ Sentinel will follow six sprints beginning November 9, 2026, with an optional ho
 - Attach source paths, line references, tool evidence and uncertainty to findings.
 - Extend integration tests to exercise realistic PR changes.
 
-### Sprint 3: Integration Week (December 13–20)
+### Sprint 3: Integration (December 7–20)
 
 - Finish Sprint 2 carry-over.
 - Connect the real dependency and CI/CD checks to the LangGraph agents.
 - Run a sample PR through FastAPI → LangGraph → real checks → synthesis → structured report.
 - Prepare the showcase demo scenario: a demo repository with representative safe and risky pull requests.
-- Keep commitments flexible during December exams. This is a one-week sprint; MVP work that doesn't fit continues when Sprint 4 starts on January 4.
+- Keep commitments flexible during December exams: most of the bulk work should land in Sprint 2, and this sprint carries over what's left. MVP work that doesn't fit continues when Sprint 4 starts on January 4.
 
 ### Holiday Buffer (December 21–January 3)
 
