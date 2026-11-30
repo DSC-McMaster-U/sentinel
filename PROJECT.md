@@ -162,17 +162,18 @@ This prevents the model from guessing when security analysis is required.
 
 ## Project Timeline
 
-Sentinel will follow six sprints beginning November 9, 2026, with an optional holiday buffer. Most sprints are two weeks; Sprint 2 runs three weeks and Sprint 3 is a lighter one-week sprint during December exams. Dates and deliverables are planning targets and may be adjusted based on team capacity, exams, integration progress, and technical discoveries.
+Sentinel will follow six sprints beginning November 9, 2026, with an optional holiday buffer and a light showcase week. Most sprints are two weeks; Sprint 2 runs three weeks and Sprint 3 is a lighter one-week sprint during December exams. Sprint 4 ends with an MVP demo for the mid-year showcase (January 18–22, 2027). The end-of-year showcase is expected around April 2027, which leaves room after Sprint 6 for polish and post-beta work. Dates and deliverables are planning targets and may be adjusted based on team capacity, exams, integration progress, and technical discoveries.
 
 | Period | Dates | Primary focus | Target outcome |
 |---|---|---|---|
 | Sprint 1 | Nov 9–22, 2026 | Foundation and shared contracts | Sample PR flows through FastAPI, mock LangGraph agents, and structured findings |
 | Sprint 2 | Nov 23–Dec 12, 2026 | Real dependency and CI/CD checks; GitHub intake | First deterministic security findings with evidence on real or representative PR inputs |
-| Sprint 3 | Dec 13–20, 2026 | End-to-end MVP integration | Working PR-to-report flow, with core checks and reproducible tests |
+| Sprint 3 | Dec 13–20, 2026 | Integration week (light, during exams) | Real checks run through the workflow; a sample PR produces a structured report |
 | Holiday buffer | Dec 21, 2026–Jan 3, 2027 | Optional async fixes, documentation and rest | No mandatory sprint commitments |
-| Sprint 4 | Jan 4–17, 2027 | Human review, dashboard and release risk | Reviewable findings, reviewer decisions, initial release checks |
-| Sprint 5 | Jan 18–31, 2027 | Security hardening and evaluation | Prompt-injection safeguards, tracing, improved precision and reliability |
-| Sprint 6 | Feb 1–14, 2027 | Beta, deployment and demo | Deployed beta candidate, documentation, evaluation summary and demonstration |
+| Sprint 4 | Jan 4–17, 2027 | MVP and showcase demo | Live PR-to-report flow with a basic findings page, ready to present |
+| Showcase week | Jan 18–22, 2027 | Mid-year showcase | Present the MVP; bug fixes only |
+| Sprint 5 | Jan 25–Feb 7, 2027 | Human review, dashboard and release checks | Reviewable findings, reviewer decisions, initial release checks |
+| Sprint 6 | Feb 8–21, 2027 | Hardening, evaluation and beta | Safeguards against untrusted input, measured precision, a deployed beta and demo |
 
 ### Sprint 1: Foundations and Vertical Slice (November 9–22)
 
@@ -195,13 +196,12 @@ Sentinel will follow six sprints beginning November 9, 2026, with an optional ho
 - Attach source paths, line references, tool evidence and uncertainty to findings.
 - Extend integration tests to exercise realistic PR changes.
 
-### Sprint 3: End-to-End MVP (December 13–20)
+### Sprint 3: Integration Week (December 13–20)
 
-- Connect GitHub intake, file classification, real security checks, repository context and risk synthesis.
-- Normalize findings, deduplicate repeated results, and distinguish verified facts from inferred risks.
-- Produce an evidence-backed review report from a representative pull request.
-- Add failure handling, timeouts and basic workflow tracing.
-- Test safe and unsafe PR examples; document known limitations.
+- Finish Sprint 2 carry-over.
+- Connect the real dependency and CI/CD checks to the LangGraph agents.
+- Run a sample PR through FastAPI → LangGraph → real checks → synthesis → structured report.
+- Prepare the showcase demo scenario: a demo repository with representative safe and risky pull requests.
 - Keep commitments flexible during December exams. This is a one-week sprint; MVP work that doesn't fit continues when Sprint 4 starts on January 4.
 
 ### Holiday Buffer (December 21–January 3)
@@ -209,29 +209,38 @@ Sentinel will follow six sprints beginning November 9, 2026, with an optional ho
 - No mandatory work or meetings.
 - Optional documentation, bug fixes, review of open PRs and preparation for January.
 
-### Sprint 4: Human Review and Release Analysis (January 4–17)
+### Sprint 4: MVP and Showcase Demo (January 4–17)
+
+- Connect GitHub intake, file classification, real security checks, repository context and risk synthesis into one flow.
+- Normalize findings, deduplicate repeated results, and distinguish verified facts from inferred risks.
+- Produce an evidence-backed review report from a representative live pull request.
+- Show the report in a basic findings page backed by the review API.
+- Add failure handling, timeouts and basic workflow tracing.
+- Test safe and unsafe PR examples; document known limitations.
+- Freeze the demo on January 15 and hold a dry run on January 16–17.
+
+### Showcase Week (January 18–22)
+
+- Present the MVP at the mid-year showcase.
+- Bug fixes only; no new sprint commitments.
+
+### Sprint 5: Human Review and Release Analysis (January 25–February 7)
 
 - Implement dashboard views for findings, evidence, severity and uncertainty.
 - Add human review actions: confirm, dismiss, request changes or escalate.
 - Persist review decisions where needed.
-- Add initial build/release configuration checks.
+- Implement the initial release checks (REL-001 to REL-003).
 - Prototype publishing approved findings to GitHub, with appropriate permissions and safeguards.
 
-### Sprint 5: Hardening and Evaluation (January 18–31)
+### Sprint 6: Hardening, Evaluation and Beta (February 8–21)
 
-- Treat repository content, diffs and tool responses as untrusted inputs.
-- Add prompt-injection and unsafe tool-use tests; keep MCP tools read-only by default.
+- Treat repository content, diffs and tool responses as untrusted inputs; add prompt-injection and unsafe tool-use tests, and keep MCP tools read-only by default.
 - Expand labelled PR fixtures and evaluate precision, recall and false positives.
 - Improve observability, tool-call tracing, error handling and review latency.
-- Refine evidence quality and reduce unsupported security claims.
-
-### Sprint 6: Beta and Demonstration (February 1–14)
-
 - Prepare a reproducible cloud deployment, with secure secrets management.
 - Run end-to-end regression tests and a small beta evaluation.
-- Polish the dashboard, API documentation and contributor onboarding.
 - Publish deployment and architecture instructions, known limitations and a demo walkthrough.
-- Present the beta and prioritize follow-on work based on feedback.
+- Present the beta and prioritize follow-on work, including preparation for the end-of-year showcase (around April 2027).
 
 ### Post-Beta Backlog
 
