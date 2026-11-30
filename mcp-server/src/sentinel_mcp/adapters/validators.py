@@ -10,11 +10,22 @@ def validate_repo(repository: str) -> str:
         or any(part in (".", "..") or any(ch.isspace() for ch in part) for part in parts)
     ):
         raise GitHubInvalidInputError("repository must be in 'owner/repo' format")
-    
+
     return cleaned
 
 
 def validate_pull_number(pull_number: int) -> int:
-    if isinstance(pull_number, bool) or pull_number < 1:
+    if isinstance(pull_number, bool) or not isinstance(pull_number, int) or pull_number < 1:
         raise GitHubInvalidInputError("pull_number must be >= 1")
     return pull_number
+
+
+def validate_expected_file_count(expected_file_count: int) -> int:
+    if (
+        isinstance(expected_file_count, bool)
+        or not isinstance(expected_file_count, int)
+        or expected_file_count < 0
+    ):
+        raise GitHubInvalidInputError("expected_file_count must be >= 0")
+    return expected_file_count
+
