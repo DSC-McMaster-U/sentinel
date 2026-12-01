@@ -10,7 +10,11 @@ from sentinel_mcp.adapters.exceptions import (
     GitHubRateLimitError,
     GitHubUpstreamError,
 )
-from sentinel_mcp.adapters.validators import validate_get_pr_files_inputs
+from sentinel_mcp.adapters.validators import (
+    validate_expected_file_count,
+    validate_pull_number,
+    validate_repo,
+)
 
 
 class GitHubAdapter:
@@ -36,20 +40,24 @@ class GitHubAdapter:
             transport=transport,
         )
 
-    async def get_pr_files(self, repo: str, pull_number: int) -> list[dict[str, Any]]:
-        validate_get_pr_files_inputs(repo, pull_number)
+    async def get_pr_files(
+        self,
+        repo: str,
+        pull_number: int,
+        expected_file_count: int | None = None,
+    ) -> list[dict[str, Any]]:
+        repo = validate_repo(repo)
+        validate_pull_number(pull_number)
+        if expected_file_count is not None:
+            validate_expected_file_count(expected_file_count)
 
         files: list[dict[str, Any]] = []
         next_url: str | None = f"/repos/{repo}/pulls/{pull_number}/files"
         params: dict[str, Any] | None = {"per_page": 100}
-        max_pages = 50
-        current_page = 0
+        max_pages = 30
+        current_page = 1
 
-        while next_url is not None:
-            # we do not want a possible cyclic search of > 5000 files
-            if current_page == max_pages:
-                break
-
+        while current_page <= max_pages and next_url is not None:
             res = await self._get(
                 next_url,
                 params=params,
@@ -61,18 +69,40 @@ class GitHubAdapter:
             except ValueError as ex:
                 raise GitHubUpstreamError("GitHub API returned malformed JSON.") from ex
 
-            if not all([isinstance(item, dict) for item in page]):
+            if not isinstance(page, list) or (
+                isinstance(page, list)
+                and not all([isinstance(item, dict) for item in page])
+            ):
                 raise GitHubUpstreamError("Expected a JSON array for PR changed files.")
 
             files.extend(page)
 
             next_url = res.links.get("next", {}).get("url")
+
+            if next_url and not next_url.startswith("https://api.github.com/"):
+                raise GitHubUpstreamError(
+                    "GitHub pull request page pagination next url is invalid."
+                )
+
             params = None
             current_page += 1
+
+        if next_url is not None:
+            raise GitHubUpstreamError(
+                f"Pull request #{pull_number} in '{repo}' exceeded the pagination limit ({max_pages} pages)."
+            )
+
+        if expected_file_count is not None and len(files) < expected_file_count:
+            raise GitHubUpstreamError(
+                f"Pull request #{pull_number} in '{repo}' returned truncated changed files "
+                f"({len(files)} of {expected_file_count})."
+            )
 
         return files
 
     async def get_repository(self, repo: str) -> dict[str, Any]:
+        repo = validate_repo(repo)
+
         data = await self._get_json(
             f"/repos/{repo}", not_found_message=f"Repository '{repo}' was not found"
         )
@@ -83,10 +113,16 @@ class GitHubAdapter:
         return data
 
     async def get_pr(self, repo: str, pull_number: int) -> dict[str, Any]:
-        data = await self._get_json(f"/repos/{repo}/pulls/{pull_number}")
+        repo = validate_repo(repo)
+        validate_pull_number(pull_number)
+
+        data = await self._get_json(
+            f"/repos/{repo}/pulls/{pull_number}",
+            not_found_message=f"Pull request #{pull_number} in '{repo}' was not found.",
+        )
         if not isinstance(data, dict):
             raise GitHubUpstreamError(
-                "Expected a JSON object for a pull request metadata"
+                "Expected a JSON object for a pull request metadata."
             )
 
         return data
@@ -136,7 +172,7 @@ class GitHubAdapter:
             ) from ex
         except httpx2.ConnectError as ex:
             raise GitHubUpstreamError(
-                "GitHub API failed to establish connetion."
+                "GitHub API failed to establish connection."
             ) from ex
         except httpx2.TimeoutException as ex:
             raise GitHubUpstreamError("GitHub API request timed out.") from ex
@@ -148,7 +184,7 @@ class GitHubAdapter:
         url: str,
         *,
         params: dict[str, Any] | None = None,
-        not_found_message: str = "GitHub resouse was not found.",
+        not_found_message: str = "GitHub resource was not found.",
     ):
         """HTTP Helper for fetching json from the GitHub API, as well as handling json"""
         res = await self._get(url, params=params, not_found_message=not_found_message)
