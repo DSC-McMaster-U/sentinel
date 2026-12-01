@@ -1,9 +1,10 @@
 # Security Findings Dashboard (#6)
 
 How Sentinel presents a `ReviewReport` to maintainers and how they act on
-each finding. This is the Sprint 1 design. The dashboard is built out in
-Sprint 4 ("Human review, dashboard and release risk"), and these components
-are the starting point.
+each finding. This is the Sprint 1 design. A basic findings page is part of
+the Sprint 4 MVP demo, and the full dashboard is built out in Sprint 5
+("Human review, dashboard and release checks"). These components are the
+starting point.
 
 **Owners:** Sarthak + Rohit (#6). Data shapes come from the shared contracts
 in [CONTRACTS.md](CONTRACTS.md) (#7).
@@ -183,7 +184,7 @@ Dismiss reasons:
 
 There is no backend schema for decisions yet. `frontend/src/types/review.ts`
 proposes this shape, to move into `backend/app/schemas/` (#7) when decisions
-are persisted in Sprint 4:
+are persisted in Sprint 5:
 
 ```json
 {
