@@ -5,6 +5,11 @@
   "findings": [
     {
       "agent": "dependency",
+      "check_id": "fixture.dependency.malicious-install-script",
+      "subject": {
+        "file_path": "package.json",
+        "key": "devDependencies/eslint-config-prettier"
+      },
       "title": "DEP-002: Malicious installation payload in eslint-config-prettier 10.1.7",
       "description": "The PR adds eslint-config-prettier 10.1.7. Published incident evidence documents an install hook invoking node install.js and a Windows launcher invoking the bundled node-gyp.dll through rundll32.",
       "severity": "critical",
