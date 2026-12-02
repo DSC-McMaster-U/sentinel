@@ -49,6 +49,7 @@ With the environment active, run these commands from the repository root:
 
 ```sh
 python -m pip install -r backend/requirements.txt
+python -m pip install -e ./mcp-server
 cd backend
 ruff check .
 python -m pytest
