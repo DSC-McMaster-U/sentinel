@@ -1,5 +1,7 @@
-from sentinel_mcp.adapters import GitHubAdapter
+from sentinel_mcp.adapters import GitHubAdapter, GitHubUpstreamError
 import asyncio
+
+from pydantic import ValidationError
 
 from app.github.normalization import normalize_pull_request
 from app.schemas.pull_request import PullRequestInput
@@ -16,5 +18,9 @@ async def fetch_pull_request(
         repository, 
         pull_number,
         expected_file_count=raw_pr.get("changed_files"))
-
-    return normalize_pull_request(raw_repo, raw_pr, raw_files)
+    try:
+        return normalize_pull_request(raw_repo, raw_pr, raw_files)
+    except(KeyError, TypeError, ValidationError) as exc:
+        raise GitHubUpstreamError(
+            "GitHub returned incomplete or invalid pull request data for normalization"
+        ) from exc

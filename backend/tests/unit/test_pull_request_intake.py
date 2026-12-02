@@ -4,6 +4,7 @@ import asyncio
 from unittest.mock import Mock
 
 import pytest
+from pydantic import ValidationError
 from sentinel_mcp.adapters import (
     GitHubAdapter,
     GitHubAuthError,
@@ -110,3 +111,46 @@ def test_fetch_pull_request_rejects_truncated_file_retrieval(adapter):
     adapter.get_pr_files.assert_awaited_once_with(
         "owner/repo", 42, expected_file_count=3100
     )
+
+
+def test_fetch_pull_request_wraps_missing_metadata(adapter):
+    del adapter.get_pr.return_value["head"]
+
+    with pytest.raises(GitHubUpstreamError, match="incomplete or invalid") as caught:
+        asyncio.run(fetch_pull_request(adapter, "owner/repo", 42))
+
+    assert isinstance(caught.value.__cause__, KeyError)
+    assert caught.value.__cause__.args == ("head",)
+
+
+def test_fetch_pull_request_wraps_invalid_metadata(adapter):
+    adapter.get_pr.return_value["number"] = 0
+
+    with pytest.raises(GitHubUpstreamError, match="incomplete or invalid") as caught:
+        asyncio.run(fetch_pull_request(adapter, "owner/repo", 42))
+
+    cause = caught.value.__cause__
+    assert isinstance(cause, ValidationError)
+    assert cause.errors()[0]["loc"] == ("pr_number",)
+
+
+def test_fetch_pull_request_wraps_invalid_nested_structure(adapter):
+    adapter.get_pr.return_value["user"] = None
+
+    with pytest.raises(GitHubUpstreamError, match="incomplete or invalid") as caught:
+        asyncio.run(fetch_pull_request(adapter, "owner/repo", 42))
+
+    assert isinstance(caught.value.__cause__, TypeError)
+
+
+def test_fetch_pull_request_wraps_invalid_file_data(adapter):
+    adapter.get_pr_files.return_value = [
+        {"filename": "new.py", "status": "renamed", "additions": 0, "deletions": 0}
+    ]
+
+    with pytest.raises(GitHubUpstreamError, match="incomplete or invalid") as caught:
+        asyncio.run(fetch_pull_request(adapter, "owner/repo", 42))
+
+    cause = caught.value.__cause__
+    assert isinstance(cause, ValidationError)
+    assert "previous_path" in str(cause)
