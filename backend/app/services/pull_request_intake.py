@@ -1,10 +1,11 @@
-from sentinel_mcp.adapters import GitHubAdapter, GitHubUpstreamError
 import asyncio
 
 from pydantic import ValidationError
+from sentinel_mcp.adapters import GitHubAdapter, GitHubUpstreamError
 
 from app.github.normalization import normalize_pull_request
 from app.schemas.pull_request import PullRequestInput
+
 
 async def fetch_pull_request(
     adapter: GitHubAdapter,

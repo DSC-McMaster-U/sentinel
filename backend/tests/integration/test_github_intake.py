@@ -1,7 +1,6 @@
 import asyncio
 
 import httpx2
-
 from sentinel_mcp.adapters import GitHubAdapter
 
 from app.schemas.pull_request import PullRequestInput

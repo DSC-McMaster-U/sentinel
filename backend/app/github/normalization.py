@@ -1,5 +1,6 @@
+from typing import Any
+
 from app.schemas.pull_request import ChangedFile, PullRequestInput, Repository
-from typing import Any 
 
 
 def normalize_repository(
