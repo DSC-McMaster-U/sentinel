@@ -1,6 +1,9 @@
 # backend/
 
-The Sentinel backend: a Python FastAPI service that accepts pull request data, runs the LangGraph review workflow, and returns structured security findings.
+The Sentinel backend: a Python FastAPI service that accepts pull request data
+and returns structured security findings. The review service can run the
+LangGraph workflow; `POST /reviews` currently uses the original mock review
+function while API-to-workflow integration is completed in #9.
 
 | Path | What goes here | Primary owners |
 | --- | --- | --- |
@@ -25,9 +28,22 @@ cd backend
 python -m pytest -q
 ```
 
-The tests use `TestClient` and run without a server. If you're setting up from
-scratch, follow the [onboarding guide](../docs/onboarding/GETTING_STARTED.md)
-to create an environment and install the backend dependencies.
+The tests run without a server. API tests use `TestClient`; service tests invoke
+the graph directly. If you're setting up from scratch, follow the
+[onboarding guide](../docs/onboarding/GETTING_STARTED.md) to create an environment
+and install the backend dependencies.
+
+## Run a workflow review
+
+`app.services.review_service.build_review_report()` accepts a `PullRequestInput`
+and returns a validated `ReviewReport` from the LangGraph workflow. It routes
+files to the existing placeholder agents and combines their outputs through
+synthesis.
+
+See the [review service guide](app/services/README.md) for a runnable fixture
+example, expected output, test commands, and the remaining API integration work.
+The example runs locally without an HTTP server or GitHub credentials. Its
+findings demonstrate the workflow; the placeholder agents do not analyze code.
 
 ## Try the API manually (optional)
 
