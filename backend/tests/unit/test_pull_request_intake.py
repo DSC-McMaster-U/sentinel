@@ -1,7 +1,7 @@
 """Offline tests for orchestration of GitHub retrieval and normalization."""
 
 import asyncio
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 from pydantic import ValidationError
@@ -56,7 +56,7 @@ def test_fetch_pull_request_normalizes_data_and_forwards_arguments(adapter):
     assert result.head_sha == "head456"
     assert result.files_changed[0].path == "package.json"
     adapter.get_repository.assert_awaited_once_with("owner/repo")
-    adapter.get_pr.assert_awaited_once_with("owner/repo", 42)
+    assert adapter.get_pr.await_args_list == [call("owner/repo", 42)] * 2
     adapter.get_pr_files.assert_awaited_once_with(
         "owner/repo", 42, expected_file_count=1
     )
@@ -154,3 +154,31 @@ def test_fetch_pull_request_wraps_invalid_file_data(adapter):
     cause = caught.value.__cause__
     assert isinstance(cause, ValidationError)
     assert "previous_path" in str(cause)
+
+
+@pytest.mark.parametrize("count", [None, True, -1, "1", 1.5])
+def test_fetch_pull_request_rejects_invalid_upstream_file_count(adapter, count):
+    adapter.get_pr.return_value["changed_files"] = count
+
+    with pytest.raises(GitHubUpstreamError, match="invalid changed_files"):
+        asyncio.run(fetch_pull_request(adapter, "owner/repo", 42))
+
+    adapter.get_pr_files.assert_not_awaited()
+
+
+def test_fetch_pull_request_rejects_head_change(adapter):
+    first_pr = adapter.get_pr.return_value
+
+    def recheck_pr():
+        adapter.get_pr_files.assert_awaited_once()
+        return {**first_pr, "head": {"ref": "update", "sha": "new789"}}
+
+    async def get_pr(*args):
+        if adapter.get_pr.await_count == 1:
+            return first_pr
+        return recheck_pr()
+
+    adapter.get_pr.side_effect = get_pr
+
+    with pytest.raises(GitHubUpstreamError, match="head changed"):
+        asyncio.run(fetch_pull_request(adapter, "owner/repo", 42))

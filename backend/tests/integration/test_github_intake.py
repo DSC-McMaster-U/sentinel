@@ -81,5 +81,6 @@ def test_fetch_pull_request_with_real_adapter():
     assert sorted(requested_paths) == sorted([
         "/repos/owner/repo",
         "/repos/owner/repo/pulls/42",
+        "/repos/owner/repo/pulls/42",
         "/repos/owner/repo/pulls/42/files",
     ])
