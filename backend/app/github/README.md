@@ -45,6 +45,3 @@ python -m pytest tests/unit/test_normalization.py
 - [Get a repository](https://docs.github.com/en/rest/repos/repos#get-a-repository)
 - [Get a pull request](https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request)
 - [List pull request files](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files)
-
-
-> **TODO (Sprint 2, "Security Checks and GitHub Intake"):** live GitHub integration. Sprint 1 uses sample pull request data, so no live GitHub calls are needed yet.

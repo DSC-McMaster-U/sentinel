@@ -21,7 +21,7 @@ With your backend Python environment activated, install the adapter package from
 `backend/`:
 
 ```bash
-uv pip install -e ../mcp-server
+python -m pip install -e ../mcp-server
 ```
 
 The adapter reads `GITHUB_TOKEN` from the environment when no explicit token is
