@@ -12,7 +12,11 @@ from sentinel_mcp.adapters.exceptions import (
     GitHubRateLimitError,
     GitHubUpstreamError,
 )
-from sentinel_mcp.adapters.validators import validate_pull_number, validate_repo
+from sentinel_mcp.adapters.validators import (
+    validate_expected_file_count,
+    validate_pull_number,
+    validate_repo,
+)
 
 
 class GitHubAdapter:
@@ -38,21 +42,24 @@ class GitHubAdapter:
             transport=transport,
         )
 
-    async def get_pr_files(self, repo: str, pull_number: int) -> list[dict[str, Any]]:
+    async def get_pr_files(
+        self,
+        repo: str,
+        pull_number: int,
+        expected_file_count: int | None = None,
+    ) -> list[dict[str, Any]]:
         repo = validate_repo(repo)
         validate_pull_number(pull_number)
+        if expected_file_count is not None:
+            validate_expected_file_count(expected_file_count)
 
         files: list[dict[str, Any]] = []
         next_url: str | None = f"/repos/{repo}/pulls/{pull_number}/files"
         params: dict[str, Any] | None = {"per_page": 100}
-        max_pages = 50
-        current_page = 0
+        max_pages = 30
+        current_page = 1
 
-        while next_url is not None:
-            # we do not want a possible cyclic search of > 5000 files
-            if current_page == max_pages:
-                break
-
+        while current_page <= max_pages and next_url is not None:
             res = await self._get(
                 next_url,
                 params=params,
@@ -81,6 +88,17 @@ class GitHubAdapter:
 
             params = None
             current_page += 1
+
+        if next_url is not None:
+            raise GitHubUpstreamError(
+                f"Pull request #{pull_number} in '{repo}' exceeded the pagination limit ({max_pages} pages)."
+            )
+
+        if expected_file_count is not None and len(files) < expected_file_count:
+            raise GitHubUpstreamError(
+                f"Pull request #{pull_number} in '{repo}' returned truncated changed files "
+                f"({len(files)} of {expected_file_count})."
+            )
 
         return files
 

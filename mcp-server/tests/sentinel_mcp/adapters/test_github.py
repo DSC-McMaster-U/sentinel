@@ -277,7 +277,7 @@ async def test_get_pr_files_paginates_across_multiple_pages():
 
 
 @pytest.mark.anyio
-async def test_get_pr_files_stops_at_max_pages_cap():
+async def test_get_pr_files_raises_upstream_when_exceeding_max_pages():
     calls = 0
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -291,10 +291,60 @@ async def test_get_pr_files_stops_at_max_pages_cap():
         )
 
     async with GitHubAdapter(token="", transport=httpx2.MockTransport(handler)) as adapter:
+        with pytest.raises(GitHubUpstreamError, match="pagination limit"):
+            await adapter.get_pr_files("owner/repo", 1)
+
+    assert calls == 30
+
+
+@pytest.mark.anyio
+async def test_get_pr_files_allows_exact_max_pages_without_next_link():
+    calls = 0
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        nonlocal calls
+        calls += 1
+        headers = {}
+        if calls < 30:
+            next_url = f"https://api.github.com/repos/owner/repo/pulls/1/files?per_page=100&page={calls + 1}"
+            headers["Link"] = f'<{next_url}>; rel="next"'
+        return httpx2.Response(
+            200,
+            json=[{"filename": f"f_{calls}.py"}],
+            headers=headers,
+        )
+
+    async with GitHubAdapter(token="", transport=httpx2.MockTransport(handler)) as adapter:
         files = await adapter.get_pr_files("owner/repo", 1)
 
-    assert calls == 50
-    assert len(files) == 50
+    assert calls == 30
+    assert len(files) == 30
+
+
+@pytest.mark.anyio
+async def test_get_pr_files_raises_upstream_when_truncated_against_expected_file_count():
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(
+            200,
+            json=[{"filename": "file_1.py"}, {"filename": "file_2.py"}],
+        )
+
+    async with GitHubAdapter(token="", transport=httpx2.MockTransport(handler)) as adapter:
+        with pytest.raises(GitHubUpstreamError, match="truncated changed files"):
+            await adapter.get_pr_files("owner/repo", 1, expected_file_count=3500)
+
+
+@pytest.mark.anyio
+async def test_get_pr_files_succeeds_when_matching_expected_file_count():
+    payload = [{"filename": "file_1.py"}, {"filename": "file_2.py"}]
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json=payload)
+
+    async with GitHubAdapter(token="", transport=httpx2.MockTransport(handler)) as adapter:
+        files = await adapter.get_pr_files("owner/repo", 1, expected_file_count=2)
+
+    assert files == payload
 
 
 @pytest.mark.anyio
@@ -362,6 +412,10 @@ async def test_get_pr_files_rejects_invalid_inputs_without_request():
             await adapter.get_pr_files("invalid-repo", 1)
         with pytest.raises(GitHubInvalidInputError):
             await adapter.get_pr_files("owner/repo", 0)
+        with pytest.raises(GitHubInvalidInputError):
+            await adapter.get_pr_files("owner/repo", 1, expected_file_count=-1)
+        with pytest.raises(GitHubInvalidInputError):
+            await adapter.get_pr_files("owner/repo", 1, expected_file_count="5")  # type: ignore[arg-type]
         with pytest.raises(GitHubInvalidInputError):
             await adapter.get_repository("invalid-repo")
         with pytest.raises(GitHubInvalidInputError):
