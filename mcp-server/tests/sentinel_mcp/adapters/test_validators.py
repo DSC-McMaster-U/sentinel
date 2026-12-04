@@ -1,6 +1,10 @@
 import pytest
 from sentinel_mcp.adapters import GitHubInvalidInputError
-from sentinel_mcp.adapters.validators import validate_pull_number, validate_repo
+from sentinel_mcp.adapters.validators import (
+    validate_expected_file_count,
+    validate_pull_number,
+    validate_repo,
+)
 
 
 @pytest.mark.parametrize(
@@ -28,7 +32,18 @@ def test_validate_pull_number_accepts_positive_integers(pull_number):
     assert validate_pull_number(pull_number) == pull_number
 
 
-@pytest.mark.parametrize("bad_pull_number", [0, -1, -100, True, False])
+@pytest.mark.parametrize("bad_pull_number", [0, -1, -100, True, False, "5"])
 def test_validate_pull_number_rejects_non_positive_pull_number(bad_pull_number):
     with pytest.raises(GitHubInvalidInputError, match="pull_number"):
         validate_pull_number(bad_pull_number)
+
+
+@pytest.mark.parametrize("count", [0, 1, 3000])
+def test_validate_expected_file_count_accepts_non_negative_integers(count):
+    assert validate_expected_file_count(count) == count
+
+
+@pytest.mark.parametrize("bad_count", [-1, -100, True, False, "5"])
+def test_validate_expected_file_count_rejects_invalid_values(bad_count):
+    with pytest.raises(GitHubInvalidInputError, match="expected_file_count"):
+        validate_expected_file_count(bad_count)
