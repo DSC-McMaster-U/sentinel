@@ -16,7 +16,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "mcp[cli]",
-    "pytest",
+    "pytest==9.2.0",
+    "ruff==0.17.5",
 ]
 
 [tool.setuptools.packages.find]
@@ -25,3 +26,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 python_files = ["test_*.py"]
 testpaths = ["tests"]
+
+[tool.ruff]
+# Keep lint suggestions compatible with the Python version verified locally.
+target-version = "py312"
