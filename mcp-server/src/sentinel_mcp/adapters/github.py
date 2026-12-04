@@ -146,6 +146,31 @@ class GitHubAdapter:
             not_found_message=f"'{path}' was not found in '{repo}'.",
         )
 
+    async def get_repo_tree(
+        self, repo: str, recursive: bool = True, ref: str | None = None
+    ) -> dict[str, Any]:
+        repo = validate_repo(repo)
+        raw_ref = ref or "HEAD"
+        tree_ref = quote(raw_ref, safe="")
+
+        data = await self._get_json(
+            f"/repos/{repo}/git/trees/{tree_ref}",
+            params={"recursive": "1"} if recursive else None,
+            not_found_message=f"Repository '{repo}' or ref '{raw_ref}' was not found.",
+        )
+
+        if (
+            not isinstance(data, dict)
+            or "tree" not in data
+            or "truncated" not in data
+            or not isinstance(data["truncated"], bool)
+            or not isinstance(data["tree"], list)
+            or not all(isinstance(item, dict) for item in data["tree"])
+        ):
+            raise GitHubUpstreamError("Expected a JSON object for a repository tree.")
+
+        return data
+
     async def _get(
         self,
         url: str,
