@@ -114,7 +114,7 @@ Use `Fixes` for bugs, `Closes` for features and tasks, and `Relates to` for part
 
 ## Running Tests Locally
 
-Run the test suite before pushing:
+Run the lint and test checks before pushing:
 
 ```bash
 cd backend
@@ -122,8 +122,16 @@ ruff check .
 python -m pytest
 ```
 
+If you changed `mcp-server/` (after installing dev dependencies with `pip install -e "./mcp-server[dev]"`):
+
+```bash
+cd mcp-server
+ruff check .
+python -m pytest
+```
+
 - Add or update tests for any behaviour you change.
-- **Your PR must pass CI** (GitHub Actions) before it can be merged, once CI is set up.
+- **Your PR must pass CI** (GitHub Actions) before it can be merged.
 
 ## Code Review Expectations
 
