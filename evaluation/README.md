@@ -66,13 +66,10 @@ all three agents. The CI/CD set is 4 safe + 4 risky. The safe cases are delibera
 (the same files and agents), so a check that only looks at file names
 produces false positives.
 
-CI/CD annotations use production CICD-001/002/003 IDs and stable subjects. The
-CI/CD unit tests run the real checks and assert titles, evidence locations,
-severity, review flags and subjects against these independently labeled cases.
-The modified SHA-bump fixture has no findings but returns partial coverage because
-its diff lacks full workflow context. The default harness runner remains the mock
-review service; it does not measure the new checks. Real-check workflow metrics
-remain separate integration/evaluation work (#33/#34).
+CI/CD tests check the real findings against the annotations, including rule IDs,
+subjects, evidence, severity and review flags. The SHA-bump fixture returns partial
+coverage because it contains only a diff fragment. The default evaluation runner
+still uses the mock service; real workflow metrics are follow-up work (#33/#34).
 
 ### Fixture format
 
@@ -192,7 +189,7 @@ threshold.
 | **Precision** | TP / (TP + FP) | When Sentinel reports something, how often is it real? |
 | **Recall** | TP / (TP + FN) | Of the real issues, how many does Sentinel find? |
 | **F1** | 2TP / (2TP + FP + FN) | One number balancing both, for tracking over time |
-| **False-positive rate** | successfully evaluated safe PRs with ≥ 1 finding / successfully evaluated safe PRs | How often does Sentinel bother reviewers on a clean PR? |
+| **False-positive rate** | successfully evaluated safe PRs with >= 1 finding / successfully evaluated safe PRs | How often does Sentinel bother reviewers on a clean PR? |
 | **False-negative rate** | successfully evaluated risky PRs with no match / evaluated risky PRs with expected findings at the selected threshold | How often does a risky PR go completely unflagged? |
 | **Severity agreement** | matched pairs with equal severity / TP | Are real issues rated at the right severity? |
 | **Human-review agreement** | labelled matched pairs with equal `requires_human_review` / labelled matched pairs | Does the agent ask for review when it should? |
@@ -206,7 +203,7 @@ Notes:
   no countable set of "true negative findings", so a per-finding FPR is
   undefined. Per PR, it matches what reviewers experience: a clean PR that
   gets flagged.
-- The per-finding miss rate is 1 − recall, so it isn't reported separately.
+- The per-finding miss rate is 1 - recall, so it isn't reported separately.
 - Errors, including failed/partial reports, are excluded from detection metrics.
   Always show `evaluated_cases / cases` and `errors`; an entirely failed run has
   undefined rates, not a clean score. Risky cases with no expected findings above
