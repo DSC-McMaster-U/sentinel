@@ -12,9 +12,10 @@ if not (ROOT / "evaluation/scripts/matching.py").exists():
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation" / "scripts"))
 
-from matching import compare_findings
+# These imports require the availability check and path setup above.
+from matching import compare_findings  # noqa: E402
 
-from app.schemas import Evidence, PullRequestInput, SecurityFinding
+from app.schemas import Evidence, PullRequestInput, SecurityFinding  # noqa: E402
 
 
 def finding(**changes):

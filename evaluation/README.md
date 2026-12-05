@@ -44,6 +44,8 @@ The harness tests run in backend CI (`backend/tests/unit/test_evaluation_harness
 | `safe/release-dockerfile-digest-bump` | safe | none: base image stays pinned by digest |
 | `safe/cicd-third-party-action-sha-bump` | safe | none: a third-party action that receives a secret moves to a newer release and stays pinned to a full SHA |
 | `safe/cicd-pull-request-target-labeler` | safe | none: `pull_request_target` only labels the PR with `pull-requests: write`; no checkout or PR code |
+| `safe/cicd-untrusted-title-via-env` | safe | none: title is passed through env and quoted as data |
+| `risky/cicd-untrusted-title-in-script` | risky | **high** (CICD-003): title is interpolated directly into privileged script source |
 | `risky/cicd-pull-request-target-head-checkout` | risky | **critical** (cicd): `pull_request_target` runs PR code with secrets; **high** (cicd): `permissions: write-all` |
 | `risky/cicd-write-all-permissions` | risky | **medium** (cicd): `pull_request` test workflow sets `permissions: write-all` |
 | `risky/cicd-unpinned-third-party-action` | risky | **high** (cicd): third-party deploy action pinned to tag `v2` receives a secret |
@@ -59,10 +61,18 @@ The harness tests run in backend CI (`backend/tests/unit/test_evaluation_harness
 | `safe/DEP-003-fast-xml-parser-safe` | safe | none: 4.2.4 is outside GHSA-6w63-h3fj-q4vw |
 | `risky/DEP-003-fast-xml-parser-risky` | risky | **high** (dependency): 4.2.3 is affected by CVE-2023-34104 |
 
-That is 20 pull requests (10 safe, 10 risky) with 12 expected findings across
-all three agents. The CI/CD set is 3 safe + 3 risky. The safe cases are deliberately close to the risky ones
+That is 22 pull requests (11 safe, 11 risky) with 13 expected findings across
+all three agents. The CI/CD set is 4 safe + 4 risky. The safe cases are deliberately close to the risky ones
 (the same files and agents), so a check that only looks at file names
 produces false positives.
+
+CI/CD annotations use production CICD-001/002/003 IDs and stable subjects. The
+CI/CD unit tests run the real checks and assert titles, evidence locations,
+severity, review flags and subjects against these independently labeled cases.
+The modified SHA-bump fixture has no findings but returns partial coverage because
+its diff lacks full workflow context. The default harness runner remains the mock
+review service; it does not measure the new checks. Real-check workflow metrics
+remain separate integration/evaluation work (#33/#34).
 
 ### Fixture format
 
@@ -85,6 +95,8 @@ Sentinel should report, as `SecurityFinding` objects:
   "findings": [
     {
       "agent": "cicd",
+      "check_id": "CICD-001",
+      "subject": {"file_path": ".github/workflows/preview.yml", "key": "permissions"},
       "title": "Workflow grants write-all token permissions",
       "description": "...",
       "severity": "high",
