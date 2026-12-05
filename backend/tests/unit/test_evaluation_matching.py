@@ -1,10 +1,13 @@
 """Run from backend/: python -m pytest tests/unit/test_evaluation_matching.py -q."""
 
+import importlib
 import json
 import sys
 from pathlib import Path
 
 import pytest
+
+from app.schemas import Evidence, PullRequestInput, SecurityFinding
 
 ROOT = Path(__file__).resolve().parents[3]
 if not (ROOT / "evaluation/scripts/matching.py").exists():
@@ -12,10 +15,8 @@ if not (ROOT / "evaluation/scripts/matching.py").exists():
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "evaluation" / "scripts"))
 
-# These imports require the availability check and path setup above.
-from matching import compare_findings  # noqa: E402
-
-from app.schemas import Evidence, PullRequestInput, SecurityFinding  # noqa: E402
+# The evaluation module is available only after the check and path setup above.
+compare_findings = importlib.import_module("matching").compare_findings
 
 
 def finding(**changes):

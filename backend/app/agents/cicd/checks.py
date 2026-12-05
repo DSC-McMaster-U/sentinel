@@ -123,7 +123,7 @@ def _action_finding(source, path, use, key, privilege, incomplete=False):
         f"{value} uses a tag, branch, or incomplete commit reference.",
         "high" if privilege else "medium",
         "Verify the upstream revision and pin the action or reusable workflow to its full commit SHA.",
-        [_evidence(source, path, use, f"Observed uses: {value}.")] + privilege,
+        [_evidence(source, path, use, f"Observed uses: {value}."), *privilege],
         uncertainty=["SHA shape does not verify provenance or code safety."]
         + (["Workflow/job context is incomplete."] if incomplete else []),
         review=bool(privilege) or incomplete,
@@ -247,8 +247,8 @@ def check_source(source: Source, path: str, fragment_counts: dict):
                         permission, step, job_env, workflow_env)
                     else "high",
                     "Pass untrusted values through environment variables and quote them in the script.",
-                    [_evidence(source, path, run, "Direct attacker-controlled context interpolation.")]
-                    + privileges, confidence=0.9,
+                    [_evidence(source, path, run, "Direct attacker-controlled context interpolation."),
+                     *privileges], confidence=0.9,
                     uncertainty=[POLICY, "Shell semantics and escaping require review."], review=True,
                 ))
                 break
@@ -263,9 +263,9 @@ def check_source(source: Source, path: str, fragment_counts: dict):
             if active is not None and uncertain_execution:
                 limitations.append("working directory, shell or directory changes prevent execution correlation")
             if (active is not None and checkout_supported
-                    and not uncertain_execution and EXECUTION.search(script)):
-                if active[1] is None or _has_credentials(permission, workflow_env, job_env, step):
-                    active[1] = (run, step)
+                    and not uncertain_execution and EXECUTION.search(script)
+                    and (active[1] is None or _has_credentials(permission, workflow_env, job_env, step))):
+                active[1] = (run, step)
         if trigger is not None and chains:
             executed = [c for c in chains if c[1]]
             exposed = [c for c in executed if _has_credentials(

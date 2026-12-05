@@ -1,8 +1,8 @@
 """Read only observed new-side diff text; never fetch or execute workflow code."""
 
-from dataclasses import dataclass
 import re
 import textwrap
+from dataclasses import dataclass
 
 import yaml
 from yaml.nodes import MappingNode, ScalarNode, SequenceNode
@@ -93,7 +93,7 @@ def parse_patch(file: ChangedFile) -> list[Source]:
         if header:
             if current is not None and (old_seen != old_count or new_seen != new_count):
                 raise UnsupportedWorkflow("truncated hunk")
-            old_start, old_count, new_start, new_count = header.groups()
+            _old_start, old_count, new_start, new_count = header.groups()
             old_count = int(old_count) if old_count is not None else 1
             new_count = int(new_count) if new_count is not None else 1
             current = (int(new_start), [], set())
