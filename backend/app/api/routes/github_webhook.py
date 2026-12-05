@@ -1,16 +1,27 @@
 from fastapi import APIRouter, HTTPException, Request
 
+import json
+
+from pydantic import ValidationError
+
+from app.schemas.github_webhook import PullRequestWebhook
+
 from app.core.webhook import WebhookSecretNotConfigured
 
 from app.github.webhook_signature import(InvalidWebhookSignature, verify_webhook_signature)
 
 router = APIRouter(tags=["webhooks"])
 
+"https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request"
+
+SUPPORTED_ACTIONS = {"opened", "synchronize", "reopened"}
+
 @router.post("/webhooks/github")
 async def receive_webhook(request: Request):
     raw_body = await request.body()
     signature = request.headers.get("X-Hub-Signature-256")
 
+    #Make sure signature matches
     try:
         verify_webhook_signature(raw_body, signature)
     except InvalidWebhookSignature:
@@ -18,4 +29,68 @@ async def receive_webhook(request: Request):
     except WebhookSecretNotConfigured:
         raise HTTPException(status_code=503, detail = 'Webhook receiver is unavaible') from None
 
-    return {"status": "received"}
+    event_type = request.headers.get("X-GitHub-Event") #X-GitHub-Even tells us what event happened (i.e. ping, PR, commit)
+
+    if not event_type:
+        raise HTTPException(
+            status_code=400,
+            detail="Missing GitHub event header.",
+        )
+
+    #Sentinel only cares about pull requests
+    if event_type != "pull_request":
+        return {
+            "status": "ignored",
+            "reason": "unsupported_event",
+        }
+
+
+    try:
+        payload = json.loads(raw_body)
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid JSON payload.",
+        ) from None
+
+    if not isinstance(payload, dict):
+        raise HTTPException(
+            status_code=422,
+            detail="Webhook payload must be a JSON object.",
+        )
+
+    action = payload.get("action")
+
+    if not isinstance(action, str) or not action:
+        raise HTTPException(
+            status_code=422,
+            detail="Missing or invalid PR action.",
+        )
+
+    #Only check supported Actions (Double check this later:)
+    '''
+    Other possible actions: 
+    ready_for_review
+    edited
+    closed
+    converted_to_draft
+    '''
+    if action not in SUPPORTED_ACTIONS:
+        return {
+            "status": "ignored",
+            "reason": "unsupported_action",
+        }
+
+    try:
+        delivery = PullRequestWebhook.model_validate(payload)
+    except ValidationError:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid pull request webhook payload.",
+        ) from None
+
+    return {
+        "status": "received",
+        "repository": delivery.repository.full_name,
+        "pr_number": delivery.number,
+    }
