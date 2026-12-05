@@ -10,6 +10,10 @@ from app.core.webhook import WebhookSecretNotConfigured
 
 from app.github.webhook_signature import(InvalidWebhookSignature, verify_webhook_signature)
 
+from sentinel_mcp.adapters import GitHubAdapter, GitHubAdapterError
+
+from app.services.pull_request_intake import fetch_pull_request
+
 router = APIRouter(tags=["webhooks"])
 
 "https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request"
@@ -75,6 +79,7 @@ async def receive_webhook(request: Request):
     closed
     converted_to_draft
     '''
+    
     if action not in SUPPORTED_ACTIONS:
         return {
             "status": "ignored",
@@ -89,8 +94,23 @@ async def receive_webhook(request: Request):
             detail="Invalid pull request webhook payload.",
         ) from None
 
+
+    #If everything else is valid attempt to fetch the PR.
+    try:
+        async with GitHubAdapter() as adapter:
+            pr = await fetch_pull_request(
+                adapter=adapter,
+                repository=delivery.repository.full_name,
+                pull_number=delivery.number,
+            )
+    except GitHubAdapterError:
+        raise HTTPException(
+            status_code=502,
+            detail="GitHub pull request intake failed.",
+        ) from None
+
     return {
         "status": "received",
-        "repository": delivery.repository.full_name,
-        "pr_number": delivery.number,
+        "repository": pr.repository.full_name,
+        "pr_number": pr.pr_number,
     }
