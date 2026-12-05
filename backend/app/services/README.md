@@ -13,8 +13,8 @@ Both functions in [review_service.py](review_service.py) accept a validated
 
 | Function | Behavior | Current callers |
 | --- | --- | --- |
-| `build_review_report(pull_request)` | Runs LangGraph intake, the selected Dependency/CI/CD/Release placeholder agents, and synthesis; validates the final report | Service tests; ready for API integration in #9 |
-| `build_mock_review_report(pull_request)` | Returns one sample dependency finding when the root `package.json` appears in the submitted file list | `POST /reviews` and the evaluation harness's default runner |
+| `build_review_report(pull_request)` | Runs LangGraph intake, the selected Dependency/CI/CD/Release placeholder agents, and synthesis; validates the final report | `POST /reviews`, service tests, and HTTP integration tests |
+| `build_mock_review_report(pull_request)` | Returns one sample dependency finding when the root `package.json` appears in the submitted file list | The evaluation harness's default runner |
 
 `build_review_report()` compiles the graph once when the module is imported and
 invokes it with the new PR on each call. The graph has no checkpointer, so calls
@@ -67,14 +67,13 @@ The service tests use the actual graph, placeholder agents, and synthesis. They
 cover routing across all three agents, distinct findings for separate files,
 PR metadata, JSON round trips, empty results, and independence between calls.
 
-## API integration follow-up (#9)
+## HTTP API integration (#9)
 
-`POST /reviews` still calls `build_mock_review_report()`. To complete the HTTP
-path, update `app/api/routes/reviews.py` to import and call
-`build_review_report()`, retaining its `PullRequestInput` request and
-`ReviewReport` response models. Add an HTTP integration test using the actual
-workflow and document a reproducible sample request and response.
+`POST /reviews` validates the request as `PullRequestInput`, calls
+`build_review_report()`, and returns the resulting `ReviewReport`. The legacy
+`build_mock_review_report()` remains available for the evaluation harness.
 
-The old mock entry point remains available to the evaluation harness. The
-service tests verify the service-to-workflow path; the full HTTP demo is still
-pending.
+See the [backend demo instructions](../../README.md#reproduce-the-end-to-end-api-demo)
+for the sample fixture, curl request, and expected output. The HTTP integration
+tests in `tests/integration/test_end_to_end.py` use the actual graph, placeholder
+agents, and synthesis without mocking the service.

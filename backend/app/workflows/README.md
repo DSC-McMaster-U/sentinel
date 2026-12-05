@@ -77,8 +77,8 @@ reusing it does not retain previous reviews.
 
 The [review service](../services/README.md) provides `build_review_report()` to
 run this graph with the existing placeholder agents and synthesis node.
-`POST /reviews` still uses the older mock service; connecting it to the workflow
-and adding HTTP integration tests remain part of #9.
+`POST /reviews` calls this service. HTTP integration tests exercise the complete
+API-to-workflow path; see the [backend demo](../../README.md#reproduce-the-end-to-end-api-demo).
 
 ## Local verification
 
