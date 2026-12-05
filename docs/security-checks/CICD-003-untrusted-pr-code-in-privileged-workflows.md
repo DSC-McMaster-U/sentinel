@@ -44,6 +44,51 @@ Static diff inspection may miss checkout behavior hidden in reusable workflows o
 
 Parse event triggers, checkout refs, commands, and per-job permissions; correlate steps within each job and report each evidence location. Treat expressions and YAML constructs conservatively. Recommend using `pull_request` for untrusted builds or splitting privileged metadata work from untrusted code execution.
 
+## Implemented behavior and remaining limitations (#16)
+
+The [shared input/status/identity policy](README.md#deterministic-cicd-implementation-16)
+applies. Scalar, sequence and mapping triggers recognize `pull_request_target` and
+`workflow_run`. A trigger alone produces no finding, preserving the metadata-only
+labeler. The checker correlates visible steps within each job; trust is never
+carried between jobs or diff hunks.
+
+Supported untrusted checkout refs are exact `${{ ... }}` expressions using
+`github.event.pull_request.head.sha`, `github.event.pull_request.head.ref`,
+`github.head_ref` or `github.event.workflow_run.head_sha`. They must appear as the
+`ref` of an `actions/checkout@...` step. A later checkout resets the active source.
+Checkout alone is medium. Subsequent visible npm ci/install/test/run, yarn/pnpm
+install/test/run/build,
+Python script/pip/pytest, pip install, make, sh/bash script or `./script` commands
+establish a supported execution signal at high severity; visible write permission
+or secret/token exposure at that sink raises it to critical. Each finding cites
+the event, checkout ref, execution and applicable exposure separately. One content
+finding is emitted per job, preferring an execution chain with visible credentials,
+then supported execution, otherwise the first untrusted checkout. All require human review.
+
+Execution correlation is limited to the default checkout path and working
+directory with default/bash/sh shells. Custom checkout paths, explicit working
+directories, non-supported shells or visible `cd` commands retain a medium
+checkout signal and return partial coverage. Conditional execution, shell control
+flow, custom actions, checkout repository overrides, ref transformations, caches,
+reusable-workflow internals and cross-job data flow are not resolved. A workflow_run
+head SHA is a potential untrusted source; upstream provenance still requires review.
+Artifact downloads under privileged triggers return partial coverage; an artifact
+name does not prove PR ownership, and artifact execution findings are not implemented.
+
+The related interpolation signal recognizes exact direct expressions in changed
+`run` scalars for `github.head_ref`, `github.event.pull_request.{title,body,head.ref}`,
+`github.event.issue.{title,body}` and `github.event.comment.body`. It reports once per
+step, independently of checkout, at high severity or critical with a privileged
+trigger and visible credentials/write permission. Evidence cites the run scalar's
+start line (the block header for multiline scripts). It does not classify all
+GitHub context as untrusted, interpret expression functions/bracket notation, or
+prove exploitability for every shell. Passing values through `env` and quoting
+them in the script does not trigger this direct-interpolation rule; later unsafe
+evaluation of environment variables is outside its coverage.
+
+- Risky: [direct title interpolation](../../evaluation/fixtures/risky/cicd-untrusted-title-in-script.json).
+- Safe close pair: [title passed via env](../../evaluation/fixtures/safe/cicd-untrusted-title-via-env.json).
+
 ## References
 
 - [GitHub: Securely using `pull_request_target`](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)

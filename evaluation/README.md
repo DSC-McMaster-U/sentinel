@@ -44,6 +44,8 @@ The harness tests run in backend CI (`backend/tests/unit/test_evaluation_harness
 | `safe/release-dockerfile-digest-bump` | safe | none: base image stays pinned by digest |
 | `safe/cicd-third-party-action-sha-bump` | safe | none: a third-party action that receives a secret moves to a newer release and stays pinned to a full SHA |
 | `safe/cicd-pull-request-target-labeler` | safe | none: `pull_request_target` only labels the PR with `pull-requests: write`; no checkout or PR code |
+| `safe/cicd-untrusted-title-via-env` | safe | none: title is passed through env and quoted as data |
+| `risky/cicd-untrusted-title-in-script` | risky | **high** (CICD-003): title is interpolated directly into privileged script source |
 | `risky/cicd-pull-request-target-head-checkout` | risky | **critical** (cicd): `pull_request_target` runs PR code with secrets; **high** (cicd): `permissions: write-all` |
 | `risky/cicd-write-all-permissions` | risky | **medium** (cicd): `pull_request` test workflow sets `permissions: write-all` |
 | `risky/cicd-unpinned-third-party-action` | risky | **high** (cicd): third-party deploy action pinned to tag `v2` receives a secret |
@@ -59,10 +61,15 @@ The harness tests run in backend CI (`backend/tests/unit/test_evaluation_harness
 | `safe/DEP-003-fast-xml-parser-safe` | safe | none: 4.2.4 is outside GHSA-6w63-h3fj-q4vw |
 | `risky/DEP-003-fast-xml-parser-risky` | risky | **high** (dependency): 4.2.3 is affected by CVE-2023-34104 |
 
-That is 20 pull requests (10 safe, 10 risky) with 12 expected findings across
-all three agents. The CI/CD set is 3 safe + 3 risky. The safe cases are deliberately close to the risky ones
+That is 22 pull requests (11 safe, 11 risky) with 13 expected findings across
+all three agents. The CI/CD set is 4 safe + 4 risky. The safe cases are deliberately close to the risky ones
 (the same files and agents), so a check that only looks at file names
 produces false positives.
+
+CI/CD tests check the real findings against the annotations, including rule IDs,
+subjects, evidence, severity and review flags. The SHA-bump fixture returns partial
+coverage because it contains only a diff fragment. The default evaluation runner
+still uses the mock service; real workflow metrics are follow-up work (#33/#34).
 
 ### Fixture format
 
@@ -85,6 +92,8 @@ Sentinel should report, as `SecurityFinding` objects:
   "findings": [
     {
       "agent": "cicd",
+      "check_id": "CICD-001",
+      "subject": {"file_path": ".github/workflows/preview.yml", "key": "permissions"},
       "title": "Workflow grants write-all token permissions",
       "description": "...",
       "severity": "high",
@@ -180,7 +189,7 @@ threshold.
 | **Precision** | TP / (TP + FP) | When Sentinel reports something, how often is it real? |
 | **Recall** | TP / (TP + FN) | Of the real issues, how many does Sentinel find? |
 | **F1** | 2TP / (2TP + FP + FN) | One number balancing both, for tracking over time |
-| **False-positive rate** | successfully evaluated safe PRs with ≥ 1 finding / successfully evaluated safe PRs | How often does Sentinel bother reviewers on a clean PR? |
+| **False-positive rate** | successfully evaluated safe PRs with >= 1 finding / successfully evaluated safe PRs | How often does Sentinel bother reviewers on a clean PR? |
 | **False-negative rate** | successfully evaluated risky PRs with no match / evaluated risky PRs with expected findings at the selected threshold | How often does a risky PR go completely unflagged? |
 | **Severity agreement** | matched pairs with equal severity / TP | Are real issues rated at the right severity? |
 | **Human-review agreement** | labelled matched pairs with equal `requires_human_review` / labelled matched pairs | Does the agent ask for review when it should? |
@@ -194,7 +203,7 @@ Notes:
   no countable set of "true negative findings", so a per-finding FPR is
   undefined. Per PR, it matches what reviewers experience: a clean PR that
   gets flagged.
-- The per-finding miss rate is 1 − recall, so it isn't reported separately.
+- The per-finding miss rate is 1 - recall, so it isn't reported separately.
 - Errors, including failed/partial reports, are excluded from detection metrics.
   Always show `evaluated_cases / cases` and `errors`; an entirely failed run has
   undefined rates, not a clean score. Risky cases with no expected findings above

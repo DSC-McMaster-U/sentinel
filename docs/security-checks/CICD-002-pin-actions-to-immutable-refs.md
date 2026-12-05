@@ -43,6 +43,30 @@ This check covers workflow `uses` references only; it does not validate composit
 
 Inspect added/modified workflow lines, parse `uses` values, and accept only a full 40-character hexadecimal commit SHA as pinned. Keep origin verification out of this deterministic finding unless a trusted mapping is supplied.
 
+## Implemented behavior and remaining limitations (#16)
+
+The [shared input/status/identity policy](README.md#deterministic-cicd-implementation-16)
+applies. Added/modified step actions (including subpaths) and job reusable-workflow
+references are checked. Exactly 40 hexadecimal characters, in either case, pass
+the shape check. Local `./` and `docker://` references are excluded. Quotes and
+trailing comments are parsed as YAML, not included in the ref.
+
+Mutable refs are medium, or high with visible privileged-event, requested write
+permissions, secret/token references in the action/job environment or inputs, or
+reusable-workflow `secrets: inherit`. Elevated severity cites those observed locations.
+Credentials in unrelated steps do not elevate an action. Workflow/job environments
+are inspected syntactically; conditional reachability and environment shadowing
+are not resolved. High and incomplete-context findings request human review.
+
+An isolated steps fragment can establish mutable pinning with medium severity;
+missing workflow/job context cannot justify escalation. Modified-file fragments
+return partial status even when no pinning finding exists, including the safe
+[SHA bump](../../evaluation/fixtures/safe/cicd-third-party-action-sha-bump.json).
+The rule checks changed `uses` values, so unchanged context refs are not reported
+solely because another line changed. Ref expressions outside the supported external
+reference form are rejected. No upstream verification, custom-action traversal,
+container pinning, allowlist lookup or downloaded-script review is performed.
+
 ## References
 
 - [GitHub: Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use)
