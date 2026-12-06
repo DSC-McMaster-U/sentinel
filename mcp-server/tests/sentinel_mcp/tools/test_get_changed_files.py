@@ -53,7 +53,6 @@ def make_ctx(adapter: Any) -> Context[AppContext, Any]:
 async def test_mcp_registers_get_changed_files():
     tools = await mcp.list_tools()
     assert any(tool.name == "get_changed_files" for tool in tools)
-    pytest.fail("Intentional failure to verify the MCP CI pytest step")
 
 
 @pytest.mark.anyio
