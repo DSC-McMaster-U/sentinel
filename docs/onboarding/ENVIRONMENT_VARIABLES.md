@@ -6,7 +6,7 @@ Sentinel reads its local configuration from environment variables. The full list
 
 **You don't need a `.env` file to run the backend tests or the mock review API in Sprint 1.** Nothing in the unit tests reads one.
 
-The MCP server optionally reads `GITHUB_TOKEN`. The backend requires `GITHUB_WEBHOOK_SECRET` when verifying webhook deliveries.
+The GitHub adapter, used by both the MCP server and backend PR intake, optionally reads `GITHUB_TOKEN`. The backend requires `GITHUB_WEBHOOK_SECRET` when verifying webhook deliveries.
 
 ## Setup
 
@@ -32,7 +32,7 @@ Copy-Item .env.example .env       # Windows PowerShell
 | `MCP_SERVER_URL` | `http://localhost:8001/mcp` | Backend (MCP client) | No | No |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | Frontend | No | No |
 | `DATABASE_URL` | `postgresql://sentinel:change-me@localhost:5432/sentinel` | Backend | No | No |
-| `GITHUB_TOKEN` | *(empty)* | MCP server | Optional | Yes (`mcp-server`) |
+| `GITHUB_TOKEN` | *(empty)* | MCP server and backend intake | Optional | Yes (shared GitHub adapter) |
 | `GITHUB_WEBHOOK_SECRET` | *(empty)* | Backend | No | Yes |
 | `LLM_API_KEY` | *(empty)* | Agents | No | No |
 
@@ -68,12 +68,17 @@ Copy-Item .env.example .env       # Windows PowerShell
 
 ### GitHub
 
-- **`GITHUB_TOKEN`**: optional token the MCP server sends with its GitHub API calls.
+- **`GITHUB_TOKEN`**: optional token the shared GitHub adapter sends with GitHub API calls from the MCP server or backend PR intake.
   - **Without it**, public repositories still work, but GitHub applies its lower unauthenticated rate limit.
   - **With it**, you get a higher rate limit and can read private repositories you have access to.
   - Use a fine-grained personal access token with **read-only** access and only the repositories you need. Do not reuse a token that can write.
-  - The MCP tests mock GitHub, so they pass without a token.
+  - MCP and webhook endpoint tests mock GitHub, so they pass without a token.
 - **`GITHUB_WEBHOOK_SECRET`** must match the Secret in the GitHub webhook settings. Configure a random secret in the backend process environment. An unset or empty value blocks verification.
+
+The backend reads the process environment; it does not automatically load `.env`.
+Export the secret before starting Uvicorn, or inject it at container runtime.
+For the complete startup steps, a signed-request example, response codes, and
+offline endpoint tests, see the [webhook receiver guide](../../backend/README.md#github-webhook-receiver-30).
 
 #### Test signature verification locally
 
