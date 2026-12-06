@@ -67,7 +67,7 @@ Find your group in [REPOSITORY_STRUCTURE.md](../architecture/REPOSITORY_STRUCTUR
 | Group | Start here |
 | --- | --- |
 | Neel + Alex (#1) | `backend/app/workflows/`, `backend/app/agents/` |
-| Jin + Behzad (#2) | `docs/security-checks/`, `evaluation/fixtures/` |
+| Behzad (#2) | `docs/security-checks/`, `evaluation/fixtures/` |
 | Toheeb + Parmeet (#3) | `backend/app/api/`, `mcp-server/` |
 | Yug + Nana (#4) | `backend/app/retrieval/` |
 | Saqib + Ronn (#5) | `infrastructure/`, `.github/workflows/`, `.env.example` |
