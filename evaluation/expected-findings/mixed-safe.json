@@ -1,0 +1,6 @@
+{
+  "fixture": "safe/mixed-safe.json",
+  "label": "safe",
+  "summary": "Dependency risk=False, workflow risk=False; docs are unrelated.",
+  "findings": []
+}

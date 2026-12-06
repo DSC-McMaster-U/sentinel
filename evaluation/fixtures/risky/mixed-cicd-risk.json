@@ -1,0 +1,50 @@
+{
+  "repository": {
+    "owner": "sentinel-fixtures",
+    "name": "demo-app",
+    "full_name": "sentinel-fixtures/demo-app",
+    "url": "https://github.com/sentinel-fixtures/demo-app",
+    "default_branch": "main"
+  },
+  "pr_number": 345,
+  "title": "Update XML parser dependencies and PR title workflow",
+  "description": "Synthetic multi-file regression scenario.",
+  "author": "maintainer-a",
+  "base_branch": "main",
+  "head_branch": "evaluation/update-parser-and-workflow",
+  "base_sha": "1111111111111111111111111111111111111111",
+  "head_sha": "2222222222222222222222222222222222222222",
+  "url": "https://github.com/sentinel-fixtures/demo-app/pull/345",
+  "created_at": "2026-11-18T14:00:00Z",
+  "updated_at": "2026-11-18T14:30:00Z",
+  "files_changed": [
+    {
+      "path": "package.json",
+      "status": "added",
+      "additions": 4,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,4 @@\n+{\n+  \"name\": \"example-app\",\n+  \"dependencies\": {\"fast-xml-parser\": \"^4.1.3\"}\n+}"
+    },
+    {
+      "path": "package-lock.json",
+      "status": "added",
+      "additions": 10,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,10 @@\n+{\n+  \"name\": \"example-app\",\n+  \"lockfileVersion\": 3,\n+  \"packages\": {\n+    \"\": {\"dependencies\": {\"fast-xml-parser\": \"^4.1.3\"}},\n+    \"node_modules/fast-xml-parser\": {\n+      \"version\": \"4.2.4\"\n+    }\n+  }\n+}"
+    },
+    {
+      "path": ".github/workflows/comment.yml",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,8 @@\n+on: pull_request_target\n+permissions: {contents: read}\n+jobs:\n+  comment:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: |\n+          echo \"${{ github.event.pull_request.title }}\""
+    },
+    {
+      "path": "docs/usage.md",
+      "status": "added",
+      "additions": 2,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,2 @@\n+# Usage\n+Example instructions."
+    }
+  ]
+}

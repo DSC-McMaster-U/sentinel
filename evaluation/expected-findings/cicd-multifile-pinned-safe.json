@@ -1,0 +1,6 @@
+{
+  "fixture": "safe/cicd-multifile-pinned-safe.json",
+  "label": "safe",
+  "summary": "Repeated actions across jobs and files keep distinct subjects; SHA refs are accepted.",
+  "findings": []
+}

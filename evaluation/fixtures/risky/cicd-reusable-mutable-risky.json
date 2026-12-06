@@ -1,0 +1,29 @@
+{
+  "repository": {
+    "owner": "sentinel-fixtures",
+    "name": "demo-app",
+    "full_name": "sentinel-fixtures/demo-app",
+    "url": "https://github.com/sentinel-fixtures/demo-app",
+    "default_branch": "main"
+  },
+  "pr_number": 350,
+  "title": "Add reusable audit workflow",
+  "description": "Synthetic multi-file regression scenario.",
+  "author": "maintainer-a",
+  "base_branch": "main",
+  "head_branch": "evaluation/add-reusable-audit",
+  "base_sha": "1111111111111111111111111111111111111111",
+  "head_sha": "2222222222222222222222222222222222222222",
+  "url": "https://github.com/sentinel-fixtures/demo-app/pull/350",
+  "created_at": "2026-11-18T14:00:00Z",
+  "updated_at": "2026-11-18T14:30:00Z",
+  "files_changed": [
+    {
+      "path": ".github/workflows/audit.yml",
+      "status": "added",
+      "additions": 5,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,5 @@\n+on: push\n+jobs:\n+  audit:\n+    uses: example-org/security/.github/workflows/audit.yml@main\n+    secrets: inherit"
+    }
+  ]
+}

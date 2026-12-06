@@ -1,0 +1,6 @@
+{
+  "fixture": "safe/cicd-reusable-pinned-safe.json",
+  "label": "safe",
+  "summary": "Reusable workflow pinning with inherited secrets.",
+  "findings": []
+}

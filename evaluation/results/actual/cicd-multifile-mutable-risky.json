@@ -1,0 +1,118 @@
+{
+  "pr_number": 348,
+  "repo_url": "https://github.com/sentinel-fixtures/demo-app",
+  "commit_sha": "2222222222222222222222222222222222222222",
+  "generated_at": "2026-11-18T14:30:00Z",
+  "findings": [
+    {
+      "agent": "cicd",
+      "check_id": "CICD-002",
+      "subject": {
+        "file_path": ".github/workflows/ci.yml",
+        "key": "jobs/build/steps/index/0/uses"
+      },
+      "title": "External action is not pinned to a full commit SHA",
+      "description": "example-org/audit@v1 uses a tag, branch, or incomplete commit reference.",
+      "severity": "medium",
+      "recommendation": "Verify the upstream revision and pin the action or reusable workflow to its full commit SHA.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/ci.yml",
+          "line_start": 7,
+          "line_end": null,
+          "observation": "Observed uses: example-org/audit@v1."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "SHA shape does not verify provenance or code safety."
+      ],
+      "requires_human_review": false,
+      "id": "fnd_v1_bca52d9728391689a8ebe0317a2e65d40e2c37ce33d7ffbbf6344512b8af0d41"
+    },
+    {
+      "agent": "cicd",
+      "check_id": "CICD-002",
+      "subject": {
+        "file_path": ".github/workflows/ci.yml",
+        "key": "jobs/build/steps/index/1/uses"
+      },
+      "title": "External action is not pinned to a full commit SHA",
+      "description": "example-org/audit@v1 uses a tag, branch, or incomplete commit reference.",
+      "severity": "medium",
+      "recommendation": "Verify the upstream revision and pin the action or reusable workflow to its full commit SHA.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/ci.yml",
+          "line_start": 8,
+          "line_end": null,
+          "observation": "Observed uses: example-org/audit@v1."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "SHA shape does not verify provenance or code safety."
+      ],
+      "requires_human_review": false,
+      "id": "fnd_v1_a5411aed8ecf02394fcf23870dcaa34172cd0d61aad9ba3cece5026f3461c12e"
+    },
+    {
+      "agent": "cicd",
+      "check_id": "CICD-002",
+      "subject": {
+        "file_path": ".github/workflows/ci.yml",
+        "key": "jobs/test/steps/index/0/uses"
+      },
+      "title": "External action is not pinned to a full commit SHA",
+      "description": "example-org/audit@v1 uses a tag, branch, or incomplete commit reference.",
+      "severity": "medium",
+      "recommendation": "Verify the upstream revision and pin the action or reusable workflow to its full commit SHA.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/ci.yml",
+          "line_start": 12,
+          "line_end": null,
+          "observation": "Observed uses: example-org/audit@v1."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "SHA shape does not verify provenance or code safety."
+      ],
+      "requires_human_review": false,
+      "id": "fnd_v1_e25f5d20594ed818d2e115286e69764b54241804cf484b1c81ff3317e52b143c"
+    },
+    {
+      "agent": "cicd",
+      "check_id": "CICD-002",
+      "subject": {
+        "file_path": ".github/workflows/deploy.yaml",
+        "key": "jobs/build/steps/id/audit/uses"
+      },
+      "title": "External action is not pinned to a full commit SHA",
+      "description": "example-org/audit@v1 uses a tag, branch, or incomplete commit reference.",
+      "severity": "medium",
+      "recommendation": "Verify the upstream revision and pin the action or reusable workflow to its full commit SHA.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/deploy.yaml",
+          "line_start": 8,
+          "line_end": null,
+          "observation": "Observed uses: example-org/audit@v1."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "SHA shape does not verify provenance or code safety."
+      ],
+      "requires_human_review": false,
+      "id": "fnd_v1_ad030c44ecbc5f7e823b28282c1130ddbb8634f370626e2f0e4e1c059f66f478"
+    }
+  ],
+  "agents_run": [
+    "cicd"
+  ],
+  "agents_failed": [],
+  "agents_partial": [],
+  "requires_human_review": false
+}

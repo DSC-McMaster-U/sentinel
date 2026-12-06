@@ -1,0 +1,15 @@
+{
+  "pr_number": 342,
+  "repo_url": "https://github.com/sentinel-fixtures/demo-app",
+  "commit_sha": "2222222222222222222222222222222222222222",
+  "generated_at": "2026-11-18T14:30:00Z",
+  "findings": [],
+  "agents_run": [
+    "dependency"
+  ],
+  "agents_failed": [
+    "dependency"
+  ],
+  "agents_partial": [],
+  "requires_human_review": true
+}

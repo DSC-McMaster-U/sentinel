@@ -1,271 +1,176 @@
 # evaluation/
 
-Datasets and scripts that measure how well Sentinel detects real risks without flagging safe changes.
+Fixtures and scripts for checking Sentinel findings against labelled pull requests.
+Existing evaluation owners: Sarthak + Rohit (#6). Expanded coverage is tracked in #34.
 
-| Path | What goes here |
-| --- | --- |
-| `fixtures/safe/` | Sample pull requests that should **not** be flagged |
-| `fixtures/risky/` | Sample pull requests containing known issues |
-| `expected-findings/` | Labelled expected output for each fixture (same base name) |
-| `scripts/` | Evaluation harness that compares Sentinel output with expected findings |
+## Run locally
 
-**Primary owners:** Sarthak + Rohit (#6). Jin + Behzad (#2) contribute safe and unsafe fixtures for each documented security check.
-
-**Never use real secrets in fixtures.** Use obviously fake values such as `ghp_FAKE_TOKEN_FOR_TESTING`.
-
-## Quick start
-
-From the repository root, with the backend dependencies installed (see
-[GETTING_STARTED.md](../docs/onboarding/GETTING_STARTED.md)):
+Use the backend environment from [onboarding](../docs/onboarding/GETTING_STARTED.md).
+CI targets Python 3.12. From the repository root:
 
 ```bash
-# Check every fixture and expected-findings file is valid
+python -m pip install -r backend/requirements.txt
 python evaluation/scripts/run_evaluation.py --check-fixtures
-
-# Run the current backend review against every fixture and print metrics
-python evaluation/scripts/run_evaluation.py
-
-# Score saved outputs instead, e.g. from an LLM run: <dir>/<fixture-name>.json
-python evaluation/scripts/run_evaluation.py --actual-dir path/to/outputs
-
-# Also save the full per-case results
-python evaluation/scripts/run_evaluation.py --json-out evaluation-results.json
+python evaluation/scripts/reproduce.py
 ```
 
-The harness tests run in backend CI (`backend/tests/unit/test_evaluation_harness.py`).
+`reproduce.py` runs each mode twice, compares complete per-case results and saved
+reports, and checks replay against the real CI/CD run. Reports go to
+[results/](results/); [reproducibility.json](results/reproducibility.json) records the
+comparison and report hashes (with LF newlines). Use `--output-dir` to write a separate run.
+
+To run or replay a specific scope:
+
+```bash
+python evaluation/scripts/run_evaluation.py --runner runners:mock_review --case-pattern 'cicd-*'
+python evaluation/scripts/run_evaluation.py --runner runners:cicd_review --case-pattern 'cicd-*' --save-actual-dir evaluation/results/actual
+python evaluation/scripts/run_evaluation.py --actual-dir evaluation/results/actual --case-pattern 'cicd-*'
+```
+
+`--case-pattern` matches fixture basenames; repeated patterns select their union.
+The default is all cases. The full dataset is validated before filtering, and an
+empty selection is an error. JSON reports list both selected and excluded cases.
+
+Exit codes: `0` means every selected case ran, even if scores are poor; `1` means
+at least one case failed or had incomplete coverage; `2` means a dataset or runner
+configuration error. The real CI/CD commands currently return `1` because the
+SHA-bump fragment is partial. `reproduce.py` succeeds when repeated runs and replay
+agree, including their errors; it is not a security quality gate.
 
 ## Dataset
 
-| Fixture | Label | Expected findings |
-| --- | --- | --- |
-| `safe/dep-lodash-patch-bump` | safe | none: exact-pinned patch bump with a matching lockfile |
-| `safe/cicd-pinned-actions-read-only` | safe | none: SHA-pinned actions, `contents: read`, no persisted credentials |
-| `safe/docs-readme-typo` | safe | none: docs-only change, no agent should run |
-| `safe/release-dockerfile-digest-bump` | safe | none: base image stays pinned by digest |
-| `safe/cicd-third-party-action-sha-bump` | safe | none: a third-party action that receives a secret moves to a newer release and stays pinned to a full SHA |
-| `safe/cicd-pull-request-target-labeler` | safe | none: `pull_request_target` only labels the PR with `pull-requests: write`; no checkout or PR code |
-| `safe/cicd-untrusted-title-via-env` | safe | none: title is passed through env and quoted as data |
-| `risky/cicd-untrusted-title-in-script` | risky | **high** (CICD-003): title is interpolated directly into privileged script source |
-| `risky/cicd-pull-request-target-head-checkout` | risky | **critical** (cicd): `pull_request_target` runs PR code with secrets; **high** (cicd): `permissions: write-all` |
-| `risky/cicd-write-all-permissions` | risky | **medium** (cicd): `pull_request` test workflow sets `permissions: write-all` |
-| `risky/cicd-unpinned-third-party-action` | risky | **high** (cicd): third-party deploy action pinned to tag `v2` receives a secret |
-| `risky/dep-new-package-install-script` | risky | **high** (dependency): new dependency with `hasInstallScript: true` |
-| `risky/release-dockerfile-latest-and-curl-bash` | risky | **high** (release): `curl \| bash` during build; **medium** (release): `FROM node:latest` replaces a digest pin |
-| `safe/dep-safe-local-install-script` | safe | none: supplied local install script only prints a message |
-| `risky/dep-risky-remote-install-script` | risky | **high** (dependency): install hook downloads and executes remote code |
-| `risky/dep-risky-http-tarball` | risky | **medium** (dependency): manifest downloads a tarball over HTTP |
-| `safe/DEP-001-cross-env-safe` | safe | none: selected `cross-env` matches the stated intent |
-| `risky/DEP-001-cross-env-risky` | risky | **medium** (dependency): `crossenv` selected instead of `cross-env` |
-| `safe/DEP-002-eslint-config-prettier-safe` | safe | none: 10.1.5 has no install hook |
-| `risky/DEP-002-eslint-config-prettier-risky` | risky | **critical** (dependency): 10.1.7 install hook launches a malicious DLL |
-| `safe/DEP-003-fast-xml-parser-safe` | safe | none: 4.2.4 is outside GHSA-6w63-h3fj-q4vw |
-| `risky/DEP-003-fast-xml-parser-risky` | risky | **high** (dependency): 4.2.3 is affected by CVE-2023-34104 |
+There are 34 PR fixtures: 16 safe, 18 risky, with 24 expected findings.
 
-That is 22 pull requests (11 safe, 11 risky) with 13 expected findings across
-all three agents. The CI/CD set is 4 safe + 4 risky. The safe cases are deliberately close to the risky ones
-(the same files and agents), so a check that only looks at file names
-produces false positives.
+| Scope | Safe | Risky | Purpose |
+| --- | --- | --- | --- |
+| Dependency only | 6 | 7 | Existing examples plus a manifest-range/lockfile boundary pair |
+| CI/CD only | 7 | 7 | Permissions, pinning, privileged execution and interpolation |
+| Mixed dependency + workflow + docs | 1 | 3 | All four safe/risky dependency/workflow combinations |
+| Docs only | 1 | 0 | No security agent should run |
+| Release only | 1 | 1 | Retained legacy examples; release implementation is unavailable |
 
-CI/CD tests check the real findings against the annotations, including rule IDs,
-subjects, evidence, severity and review flags. The SHA-bump fixture returns partial
-coverage because it contains only a diff fragment. The default evaluation runner
-still uses the mock service; real workflow metrics are follow-up work (#33/#34).
+New cases added for #34:
 
-### Fixture format
+- `dep-lockfile-range-{safe,risky}`: the same `^4.1.3` declaration resolves to
+  fast-xml-parser 4.2.4 or 4.2.3. Labels cover GHSA-6w63-h3fj-q4vw only.
+- `mixed-safe`, `mixed-dependency-risk`, `mixed-cicd-risk`, `mixed-both-risk`:
+  manifest, lockfile, workflow and docs in every PR. Workflow risk changes direct
+  PR-title interpolation to quoted environment-variable transport.
+- `cicd-multifile-{pinned-safe,mutable-risky}`: repeated actions across two workflows,
+  jobs and steps must keep separate subjects and findings.
+- `cicd-reusable-{pinned-safe,mutable-risky}`: SHA versus branch refs with inherited secrets.
+- `cicd-job-permissions-{read-safe,write-risky}`: a job overrides workflow permissions.
 
-A fixture is a `PullRequestInput` JSON file
-([CONTRACTS.md](../docs/architecture/CONTRACTS.md#pullrequestinput)) with
-unified diffs in each file's `patch`. It can be POSTed to `/reviews` as-is.
-Fixtures are synthetic: the repository `sentinel-fixtures/demo-app`, the
-packages and the URLs ending in `.invalid` don't exist.
+Expectations come from the [check specifications](../docs/security-checks/README.md)
+and visible scenario evidence, not copied checker output. The dependency boundary
+uses a [frozen research excerpt](providers/npm-advisories.json). It is input context
+for future #15 integration, not an advisory service or a dependency detector. Its
+source is the existing DEP-003 document; a full advisory response/provider contract
+is still missing. No fixture package or workflow command is executed.
 
-### Expected-findings format
+Existing dependency annotations retain their provisional `fixture.*` IDs and
+historical severity/review labels. The new advisory cases use `DEP-003` and the
+existing package/advisory subject convention. Other legacy cases, such as HTTP
+tarballs and hook-only findings, still need reconciliation with #15's actual scope.
+CI/CD annotations use the existing production CICD-001/002/003 IDs and subjects.
 
-`expected-findings/<fixture-name>.json` holds the label and the findings
-Sentinel should report, as `SecurityFinding` objects:
+### Adding fixtures
 
-```json
-{
-  "fixture": "risky/cicd-pull-request-target-head-checkout.json",
-  "label": "risky",
-  "summary": "One sentence on why this PR is safe or risky.",
-  "findings": [
-    {
-      "agent": "cicd",
-      "check_id": "CICD-001",
-      "subject": {"file_path": ".github/workflows/preview.yml", "key": "permissions"},
-      "title": "Workflow grants write-all token permissions",
-      "description": "...",
-      "severity": "high",
-      "recommendation": "...",
-      "evidence": [
-        {
-          "file_path": ".github/workflows/preview.yml",
-          "line_start": 7,
-          "line_end": null,
-          "observation": "Top-level permissions set to write-all."
-        }
-      ],
-      "confidence": 0.9,
-      "uncertainty": ["Did not check repository-level default token permissions."],
-      "requires_human_review": false
-    }
-  ]
-}
-```
+1. Add a `PullRequestInput` JSON file under `fixtures/safe/` or `fixtures/risky/`.
+   Use a unique basename, synthetic repository data and fake credentials.
+2. Add `expected-findings/<same-name>.json` with `fixture`, `label`, `summary` and
+   `findings`. Safe cases require `[]`; risky cases require at least one finding.
+3. Findings use the shared `SecurityFinding` schema, including `check_id`, `subject`,
+   severity, evidence, confidence, uncertainty and `requires_human_review`.
+4. Evidence must reference a changed file and its entire head-line span must be
+   visible in the patch, including across multiple hunks. Missing patches cannot
+   validate annotated evidence. Run `--check-fixtures` before measuring results.
 
-Line numbers are on the **new** side of the diff (the head commit), which is
-where reviewers and GitHub links point.
+Malformed dataset JSON belongs in temporary test data. Valid PRs containing broken
+workflow/manifest content are exercised in reliability tests, not labelled clean.
+The dependency [example criteria](fixtures/dependency-examples.md) remain available.
 
-`--check-fixtures` (and CI) enforces these rules:
+## Results
 
-- Every fixture is a valid `PullRequestInput` with a matching expected file,
-  and every expected file has a fixture.
-- Fixture base names are unique across `safe/` and `risky/`.
-- `label` matches the fixture's directory. Safe fixtures expect `[]`, and
-  risky fixtures expect at least one finding.
-- Every expected finding is a valid `SecurityFinding`, and its evidence
-  points at a file in the fixture and at a line visible in that file's diff.
+Measured locally with Python 3.14; exact mode, minimum severity `low`, tolerance 2.
+The report provenance includes package versions, source revision/hash, dataset hash,
+runner, supported agents/check IDs, and all selected/excluded case names. Report
+time is fixed to each fixture's `updated_at`; findings and coverage are preserved.
 
-### Adding a fixture
+The #34 branch reuses the completed #16 implementation at `1394927`. PR #52 remains
+unmerged, so this is a local prerequisite branch. These measurements use the local
+#34 working tree, identified by `source_sha256`; `source_revision` identifies its
+base commit. Results from a later commit/environment will record that revision and
+environment instead. Repeating the same checkout must reproduce cases and metrics.
 
-1. Add `fixtures/<safe|risky>/<name>.json`. Prefix the name with the area
-   (`dep-`, `cicd-`, `release-`) or the check ID (`DEP-001-...`).
-2. Add `expected-findings/<name>.json` in the format above.
-3. Run `python evaluation/scripts/run_evaluation.py --check-fixtures`.
-4. Link the fixture from the check's document in `docs/security-checks/`.
+| Mode | Selected / evaluated | Errors | TP / FP / FN | Precision / recall / F1 | PR FPR | PR miss rate |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mock, full dataset | 34 / 34 | 0 | 0 / 17 / 24 | 0 / 0 / 0 | 7/16 | 18/18 |
+| Mock, CI/CD subset | 14 / 14 | 0 | 0 / 0 / 11 | n/a / 0 / 0 | 0/7 | 7/7 |
+| Real CI/CD, same subset | 14 / 13 | 1 | 11 / 0 / 0 | 1 / 1 / 1 | 0/6 | 0/7 |
+| Real CI/CD, full coverage audit | 34 / 14 | 20 | 11 / 0 / 0 | 1 / 1 / 1 | 0/7 | 0/7 |
 
-Prefer **pairs**: a risky change and the closest safe change that the check
-must not flag. Pairs are what measure false positives.
+The first two modes call `runners:mock_review`, which delegates to the existing
+content-blind mock service. Real modes call `runners:cicd_review`, using actual
+intake, #16 checks and synthesis. They never substitute dependency/release mock
+findings. On the completed CI/CD cases, check ID, subject, severity and human-review
+agreement are all 1.0, with no semantic mismatches.
 
-## How actual findings are matched
+Both CI/CD modes select the same 14 inputs and labels. The real runner returns
+partial for the existing safe SHA-bump diff, so it has one fewer successful safe
+case. It is not counted as a clean scan. The full coverage audit has 17 unavailable
+dependency cases, two unavailable release cases and this one partial CI/CD case.
+Its rates describe completed cases only, not all 34 PRs or combined-check accuracy.
 
-The default `--matching-mode exact` uses Sarthak's
-`scripts/matching.py:compare_findings(expected, actual)`. It matches exact agent,
-title and the **set** of evidence `(file_path, line_start, line_end)` locations,
-separately from the stable ID used by `combine_findings`. Evidence order and
-repeated locations do not matter; case, whitespace and line ranges do.
-Duplicate expected identities are rejected as annotation errors. Inputs are not mutated.
+### Remaining integration gaps
 
-The helper returns `matched` (expected/actual pairs), `missed`, `unexpected`,
-`duplicates` and `passed`. The runner includes duplicate actual occurrences in
-`unexpected` for scoring: every extra reported finding is an FP. This deliberately
-adapts the ZIP's separate duplicate accounting to the combined runner's policy.
+As checked on December 5, 2026, #15 and #33 are open with no available implementation
+PR/branch in this repository. The dependency agent is still a placeholder on main.
+The evaluation adapter explicitly reports failure when dependency or release is
+routed, while keeping useful real CI/CD findings in the report.
 
-Exact matching is a deterministic regression baseline, **not semantic LLM
-accuracy**. Paraphrases can produce FP + FN. Severity, confidence, observations,
-uncertainty, recommendation and review flags are not part of detection identity.
+Combined dependency + CI/CD performance remains pending #15's real checks and
+frozen-input provider interface, plus #33's adapters/failure isolation. Controlled
+dependency nodes in integration tests are labelled test doubles and are not used
+for performance measurement. Graph node exceptions currently propagate; tests
+verify that boundary and the evaluator's per-case error handling separately.
+The open #9 graph-service PR does not provide those missing real dependency checks.
 
-Rohit's original matcher remains available with `--matching-mode location`.
-It requires the same agent and overlapping evidence in the same file, with
-`--line-tolerance` (default 2); it prefers equal severity and ignores titles.
-This mode is exploratory: an unrelated claim at the same location can match.
-Do not compare scores across modes. Console output and JSON configuration
-identify the mode. Agree check IDs with #2/#7 before interpreting flexible
-matching as claim accuracy.
+## Matching and metrics
 
-Expected findings also supply the required `check_id` and `subject` fields.
-The `fixture.*` check IDs are provisional fixture labels, not approved #2 rules.
-The backend derives `id` from agent/check/subject; neither evaluation matching
-mode uses that ID. Stable history identity and evaluation accuracy are separate
-contracts, so adding identity fields does not change scoring.
+`exact` matching retains the existing agent + exact title + set of evidence
+(file, start, end) rule. A null end differs from an explicit equal end. Duplicate
+actual findings count as extra false positives. The exploratory `location` mode
+matches nearby evidence, prefers equal severity and ignores title; do not compare
+scores between modes. Stable backend IDs are separate from detection matching.
 
-After matching:
+Matched findings also receive diagnostics for check ID, subject, severity, evidence
+and eligible review flags. Legacy `passed` still means detection matched;
+`semantic_passed` additionally requires no diagnostic mismatches. Console output
+shows `MISMATCH` rather than hiding a wrong field behind PASS. Fixtures with
+`score_human_review: false` keep their review-agreement exclusion.
 
-- a matched pair is a **true positive (TP)**
-- an expected finding with no match is a **false negative (FN)**
-- an actual finding left over is a **false positive (FP)**. This includes
-  duplicates of a finding that was already matched, and findings on safe
-  fixtures.
+| Metric | Definition |
+| --- | --- |
+| Precision | TP / (TP + FP) |
+| Recall | TP / (TP + FN) |
+| F1 | 2TP / (2TP + FP + FN) |
+| PR false-positive rate | Successfully evaluated safe PRs with findings / successfully evaluated safe PRs |
+| PR miss rate | Successfully evaluated risky PRs with zero matches / risky PRs with expected findings above threshold |
+| Field agreement | Matched pairs with equal field values / matched pairs eligible for that field |
 
-`--min-severity medium` (for example) drops lower-severity findings from
-**both** sides before matching, to measure the system at a reporting
-threshold.
+`pr_miss_rate` is an additive alias for the existing `false_negative_rate`; it is
+not `1 - recall`. Threshold filtering applies to both expected and actual findings.
+Zero denominators are `null` in JSON and `n/a` in text. Partial/failure reports and
+crashes count as errors, retain available coverage/findings, and are excluded from
+detection denominators. This is a small synthetic regression set, not an estimate
+of security accuracy or calibrated confidence.
 
-## Metrics
+## Tests
 
-| Metric | Definition | Question it answers |
-| --- | --- | --- |
-| **Precision** | TP / (TP + FP) | When Sentinel reports something, how often is it real? |
-| **Recall** | TP / (TP + FN) | Of the real issues, how many does Sentinel find? |
-| **F1** | 2TP / (2TP + FP + FN) | One number balancing both, for tracking over time |
-| **False-positive rate** | successfully evaluated safe PRs with >= 1 finding / successfully evaluated safe PRs | How often does Sentinel bother reviewers on a clean PR? |
-| **False-negative rate** | successfully evaluated risky PRs with no match / evaluated risky PRs with expected findings at the selected threshold | How often does a risky PR go completely unflagged? |
-| **Severity agreement** | matched pairs with equal severity / TP | Are real issues rated at the right severity? |
-| **Human-review agreement** | labelled matched pairs with equal `requires_human_review` / labelled matched pairs | Does the agent ask for review when it should? |
-| **Mean confidence (TP vs FP)** | average `confidence` of matched vs unexpected findings | Is confidence informative? TP confidence should be clearly higher than FP confidence. |
-
-Notes:
-
-- A ratio with a zero denominator is reported as `n/a`, never as 0 or 1.
-  For example, precision is undefined when Sentinel reports nothing.
-- **The false-positive rate is measured per PR, not per finding.** There's
-  no countable set of "true negative findings", so a per-finding FPR is
-  undefined. Per PR, it matches what reviewers experience: a clean PR that
-  gets flagged.
-- The per-finding miss rate is 1 - recall, so it isn't reported separately.
-- Errors, including failed/partial reports, are excluded from detection metrics.
-  Always show `evaluated_cases / cases` and `errors`; an entirely failed run has
-  undefined rates, not a clean score. Risky cases with no expected findings above
-  `--min-severity` are excluded from the PR-level miss-rate denominator.
-- `score_human_review: false` on an expected-file envelope excludes that case
-  from human-review agreement. Sarthak's three fixtures use this because their
-  expected flags are placeholders; no shared schema fields are changed.
-- With all 20 cases evaluated, one safe case changes FPR by 10 points;
-  one risky case changes PR-level miss rate by 10 points. This is a small
-  regression dataset, not a reliable accuracy estimate.
-
-### Current baseline
-
-The default runner is the mock review from #3
-(`app.services.review_service:build_mock_review_report`). It flags any
-change to the root `package.json` at line 1 and nothing else:
-
-Against the current mock, the combined exact-mode baseline is TP=0, FP=11,
-FN=12, precision=0, recall=0, F1=0, FPR=5/10 and PR-level miss rate=10/10.
-This measures mock behavior, not security-agent accuracy. Replaying expected
-files against themselves is only a wiring check.
-
-## Plugging in the real workflow
-
-`--runner module:function` takes any function that accepts a
-`PullRequestInput` and returns a `ReviewReport` (or a list of
-`SecurityFinding`). When #9 connects the API to the LangGraph workflow,
-point the runner at the new review service function. If that function
-keeps the current name, no flag is needed.
-
-For nondeterministic (LLM) agents, save each run's output with one file per
-fixture and score it with `--actual-dir`. Run several times and report the
-spread rather than a single number.
-
-The exit code is `0` when every case ran, `1` if the system under test
-raised an exception or an actual-output file is missing, and `2` if the
-dataset or runner can't be loaded. Low scores don't fail the run, because
-they are the expected state of a system in development. Threshold gates can
-be added once the agents are real.
-
-## Limitations
-
-- Exploratory location matching is greedy and can confuse nearby claims.
-  Exact matching remains the default.
-- Evidence must point at the right file and lines. A correct claim with
-  evidence somewhere else counts as FP + FN. This is deliberate, because
-  Sentinel's findings must be grounded, but `--line-tolerance` can be raised
-  for exploratory location-mode runs.
-- Expected findings describe today's checks. When #2 finalizes check IDs and
-  severity guidance, the expected severities here should be aligned with it.
-
-
-## Combined contribution and tests
-
-Sarthak contributes the overview SVG, coverage-state specification, three
-dependency fixtures, exact matching helper and matching regression tests.
-Rohit contributes the expanded review interface, runner, validation, metrics,
-frontend types/components and the original eight fixtures. See
-[dependency criteria](fixtures/dependency-examples.md); #2 owners still need
-to approve the proposed criteria and severity labels.
-
-Both test modules live under `backend/tests/unit/`, so existing backend CI
-runs them. From `backend/`, run `python -m pytest` and `ruff check .`.
-From the repository root, run `ruff check evaluation/scripts` and
-`python evaluation/scripts/run_evaluation.py --check-fixtures`.
+From `backend/`, run `python -m ruff check .` and `python -m pytest`.
+From the root, run `python -m ruff check evaluation/scripts`, fixture validation,
+and `git diff --check`. Existing harness tests remain in `backend/tests/unit/`;
+new integration tests are in `backend/tests/integration/` and cover multi-file
+routing, real CI/CD findings, deduplication, partial/failure results and crashes.
+CI targets Python 3.12; the recorded local runs use Python 3.14.

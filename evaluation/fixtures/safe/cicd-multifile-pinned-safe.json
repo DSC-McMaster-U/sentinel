@@ -1,0 +1,43 @@
+{
+  "repository": {
+    "owner": "sentinel-fixtures",
+    "name": "demo-app",
+    "full_name": "sentinel-fixtures/demo-app",
+    "url": "https://github.com/sentinel-fixtures/demo-app",
+    "default_branch": "main"
+  },
+  "pr_number": 347,
+  "title": "Add audit jobs and deployment workflow",
+  "description": "Synthetic multi-file regression scenario.",
+  "author": "maintainer-a",
+  "base_branch": "main",
+  "head_branch": "evaluation/add-audit-jobs",
+  "base_sha": "1111111111111111111111111111111111111111",
+  "head_sha": "2222222222222222222222222222222222222222",
+  "url": "https://github.com/sentinel-fixtures/demo-app/pull/347",
+  "created_at": "2026-11-18T14:00:00Z",
+  "updated_at": "2026-11-18T14:30:00Z",
+  "files_changed": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "added",
+      "additions": 12,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,12 @@\n+on: pull_request\n+permissions: read-all\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: example-org/audit@11bd71901bbe5b1630ceea73d27597364c9af683\n+      - uses: example-org/audit@11bd71901bbe5b1630ceea73d27597364c9af683\n+  test:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - uses: example-org/audit@11bd71901bbe5b1630ceea73d27597364c9af683"
+    },
+    {
+      "path": ".github/workflows/deploy.yaml",
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,8 @@\n+on: push\n+permissions: read-all\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - id: audit\n+        uses: example-org/audit@11bd71901bbe5b1630ceea73d27597364c9af683"
+    },
+    {
+      "path": "docs/usage.md",
+      "status": "added",
+      "additions": 2,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,2 @@\n+# Usage\n+Example instructions."
+    }
+  ]
+}
