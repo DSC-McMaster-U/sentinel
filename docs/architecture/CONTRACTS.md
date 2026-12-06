@@ -248,6 +248,10 @@ implementation in `backend/app/agents/dependency/checks.py`)
 | CICD-003 privileged job consuming untrusted head code | `.github/workflows/<file>` | `jobs/<job id>` |
 | CICD-003 untrusted context in a script | `.github/workflows/<file>` | `jobs/<job id>/steps/id/<step id>/run` or `jobs/<job id>/steps/index/<n>/run` |
 
+When a diff shows only a steps fragment instead of a whole workflow, CICD-002 keys
+each action as `fragment/uses/<action>/<n>`, where `<action>` is the `uses` value
+without its `@ref` and `<n>` counts earlier occurrences of the same action (zero-based).
+
 Job IDs and step IDs are GitHub's own identifiers, so they cannot contain `/` and
 the segments stay unambiguous. Workflow-level and job-level keys differ, so the same
 scope declared at both levels stays two findings.

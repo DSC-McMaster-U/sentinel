@@ -30,6 +30,8 @@ EXAMPLES = [
     ("cicd", "CICD-002", WORKFLOW, "jobs/build/steps/index/0/uses",
      "jobs/<job id>/steps/index/<n>/uses"),
     ("cicd", "CICD-002", WORKFLOW, "jobs/call/uses", "jobs/<job id>/uses"),
+    ("cicd", "CICD-002", WORKFLOW, "fragment/uses/actions/checkout/0",
+     "fragment/uses/<action>/<n>"),
     ("cicd", "CICD-003", WORKFLOW, "jobs/preview", "`jobs/<job id>`"),
     ("cicd", "CICD-003", WORKFLOW, "jobs/comment/steps/index/0/run",
      "jobs/<job id>/steps/index/<n>/run"),
