@@ -5,6 +5,11 @@
   "findings": [
     {
       "agent": "cicd",
+      "check_id": "fixture.cicd.unpinned-action",
+      "subject": {
+        "file_path": ".github/workflows/deploy.yml",
+        "key": "jobs/deploy/steps/uses/example-org/deploy-to-cloud"
+      },
       "title": "Third-party deployment action is not pinned to a commit SHA",
       "description": "The workflow references example-org/deploy-to-cloud@v2 by a movable tag and passes it DEPLOY_TOKEN. If the tag or action source is compromised, the changed code could access the production credential.",
       "severity": "high",
