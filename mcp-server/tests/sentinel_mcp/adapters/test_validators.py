@@ -1,4 +1,5 @@
 import pytest
+
 from sentinel_mcp.adapters import GitHubInvalidInputError
 from sentinel_mcp.adapters.validators import (
     validate_expected_file_count,
