@@ -87,3 +87,20 @@
 
   - **Intentional alternative selection:** A legitimate fork or alternative package may have been deliberately selected. A different identifier alone does not establish an unintended selection; repository context or approved exceptions may explain the choice.
   - **Official source unavailable:** Failure to verify the official source is not evidence of a package identity mismatch. Record **Unverified** rather than treating missing evidence as a confirmed mismatch.
+
+## Sentinel implementation and limitations
+
+Sentinel compares added npm dependency declarations with the bundled list of
+documented lookalikes. It reports the selected name, the name it resembles, and
+the source. The diff does not establish which package the author intended to
+use or the current behavior of the package.
+
+The parser uses visible section headings and can recover a missing heading from
+a matching declaration in the sibling npm lockfile's root entry. If neither
+shows the section, Sentinel reports the match with that uncertainty. A key in
+an omitted non-dependency section can therefore resemble a dependency
+declaration. The indentation unit (spaces or tabs) comes from line 2 of the
+file when visible. Otherwise, the parser uses a hunk's shallowest field heading
+only if no indented line sits shallower. When the indentation is unclear, an
+added nested string member is treated as a possible declaration with an unknown section.
+Coverage depends on the available diff context.

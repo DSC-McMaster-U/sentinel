@@ -151,3 +151,21 @@
   - **Legitimate installation tasks:** Installation hooks may build native modules or prepare platform-specific binaries. A hook, download, or binary execution alone does not establish malicious behavior.
   - **Legitimate updates:** A newly added hook or executable alone does not establish malicious behavior. Check whether the change supports the package's functionality.
   - **Unverified code:** If remote code or a binary cannot be inspected, mark the relevant behavior as **Unverified**. Missing evidence is not evidence of malicious behavior.
+
+## Sentinel implementation and limitations
+
+Sentinel reports exact matches to bundled incident records as Critical. It
+matches a pinned npm declaration or a visible resolved lockfile version. It
+reports a visible `hasInstallScript: true` marker as Low when the hook's
+behavior is unconfirmed and the diff adds or changes the version or marker.
+When a changed manifest pin and its sibling lockfile identify the same
+compromised release, the manifest finding represents that match. Pins in
+top-level `overrides` entries are checked too, including version-qualified
+selectors such as `eslint-scope@3.7.1`; nested override objects are not.
+
+The check uses npm v2/v3 `packages` entries at `node_modules/<name>`, with the
+indentation read from the visible lockfile structure. It does
+not resolve npm aliases, workspace links, or nested entries. A hoisted entry can
+belong to an indirect dependency. The diff does not expose the script contents
+or verify the artifact, so Sentinel cannot determine what an unconfirmed hook
+does.

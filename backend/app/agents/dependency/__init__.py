@@ -1,10 +1,10 @@
-"""Dependency and supply-chain checks. Sprint 1 placeholder: Neel + Alex (#1); checks from Jin + Behzad (#2)."""
+"""Dependency and supply-chain checks."""
 
-from app.agents.placeholder import build_placeholder_output
 from app.schemas import AgentInput, AgentOutput
 
-AGENT_NAME = "dependency"
+from .checks import AGENT_NAME as AGENT_NAME
+from .checks import run_checks
 
 
 def run(agent_input: AgentInput) -> AgentOutput:
-    return build_placeholder_output(AGENT_NAME, "dependency manifest", agent_input)
+    return run_checks(agent_input)

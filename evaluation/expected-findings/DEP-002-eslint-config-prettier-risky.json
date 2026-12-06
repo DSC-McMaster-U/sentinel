@@ -5,28 +5,26 @@
   "findings": [
     {
       "agent": "dependency",
-      "check_id": "fixture.dependency.malicious-install-script",
+      "check_id": "DEP-002",
       "subject": {
         "file_path": "package.json",
         "key": "devDependencies/eslint-config-prettier"
       },
-      "title": "DEP-002: Malicious installation payload in eslint-config-prettier 10.1.7",
-      "description": "The PR adds eslint-config-prettier 10.1.7. Published incident evidence documents an install hook invoking node install.js and a Windows launcher invoking the bundled node-gyp.dll through rundll32.",
+      "title": "DEP-002: Compromised npm release eslint-config-prettier@10.1.7",
+      "description": "The diff selects eslint-config-prettier@10.1.7, a release with a documented malicious install hook. https://github.com/advisories/GHSA-f29h-pxvx-f335",
       "severity": "critical",
-      "recommendation": "Remove the compromised release and select a verified unaffected version. If it was installed, assess potential execution and credential exposure.",
+      "recommendation": "Select a verified unaffected version. If the release was installed, assess potential execution and credential exposure.",
       "evidence": [
         {
           "file_path": "package.json",
           "line_start": 5,
           "line_end": 5,
-          "observation": "Adds eslint-config-prettier 10.1.7. The version diff and launcher are preserved at https://github.com/prettier/eslint-config-prettier/issues/339. The install hook and added DLL are also documented at https://safedep.io/blog/eslint-config-prettier-major-npm-supply-chain-hack."
+          "observation": "The diff selects eslint-config-prettier@10.1.7, a release with a documented malicious install hook. https://github.com/advisories/GHSA-f29h-pxvx-f335"
         }
       ],
-      "confidence": 0.95,
+      "confidence": 1.0,
       "uncertainty": [
-        "Historical incident evidence is used; the package was not installed or executed during fixture creation.",
-        "The application operating system and whether installation occurred are unknown.",
-        "This isolated fixture does not resolve or assess the eslint peer dependency."
+        "Artifact provenance and whether installation occurred are unknown."
       ],
       "requires_human_review": true
     }

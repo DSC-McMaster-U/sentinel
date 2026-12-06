@@ -1,0 +1,43 @@
+{
+  "typosquats": {
+    "crossenv": {
+      "official": "cross-env",
+      "source": "https://blog.npmjs.org/post/163723642530/crossenv-malware-on-the-npm-registry"
+    },
+    "typescriptjs": {
+      "official": "typescript",
+      "source": "https://socket.dev/blog/10-npm-typosquatted-packages-deploy-credential-harvester"
+    },
+    "nodemonjs": {
+      "official": "nodemon",
+      "source": "https://socket.dev/blog/10-npm-typosquatted-packages-deploy-credential-harvester"
+    },
+    "zustand.js": {
+      "official": "zustand",
+      "source": "https://socket.dev/blog/10-npm-typosquatted-packages-deploy-credential-harvester"
+    },
+    "@async-mutex/mutex": {
+      "official": "async-mutex",
+      "source": "https://socket.dev/blog/gmail-for-exfiltration-malicious-npm-packages-target-solana-private-keys-and-drain-victim-s"
+    }
+  },
+  "compromised": {
+    "eslint-config-prettier@8.10.1": "https://github.com/advisories/GHSA-f29h-pxvx-f335",
+    "eslint-config-prettier@9.1.1": "https://github.com/advisories/GHSA-f29h-pxvx-f335",
+    "eslint-config-prettier@10.1.6": "https://github.com/advisories/GHSA-f29h-pxvx-f335",
+    "eslint-config-prettier@10.1.7": "https://github.com/advisories/GHSA-f29h-pxvx-f335",
+    "eslint-config-eslint@5.0.2": "https://eslint.org/blog/2018/07/postmortem-for-malicious-package-publishes/",
+    "eslint-scope@3.7.2": "https://eslint.org/blog/2018/07/postmortem-for-malicious-package-publishes/"
+  },
+  "advisories": [
+    {
+      "id": "GHSA-6w63-h3fj-q4vw",
+      "cve": "CVE-2023-34104",
+      "package": "fast-xml-parser",
+      "affected_range": ">=4.1.3, <4.2.4",
+      "fixed_version": "4.2.4",
+      "severity": "high",
+      "source": "https://github.com/advisories/GHSA-6w63-h3fj-q4vw"
+    }
+  ]
+}
