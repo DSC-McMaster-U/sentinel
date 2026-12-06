@@ -1,0 +1,6 @@
+{
+  "fixture": "safe/dep-lockfile-range-safe.json",
+  "label": "safe",
+  "summary": "The same manifest range resolves outside the frozen advisory range.",
+  "findings": []
+}

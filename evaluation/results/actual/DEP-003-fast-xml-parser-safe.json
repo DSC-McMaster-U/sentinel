@@ -1,0 +1,15 @@
+{
+  "pr_number": 1,
+  "repo_url": "https://example.com/sentinel-fixture/synthetic-example",
+  "commit_sha": "2222222222222222222222222222222222222222",
+  "generated_at": "2026-11-20T12:00:00-05:00",
+  "findings": [],
+  "agents_run": [
+    "dependency"
+  ],
+  "agents_failed": [
+    "dependency"
+  ],
+  "agents_partial": [],
+  "requires_human_review": true
+}

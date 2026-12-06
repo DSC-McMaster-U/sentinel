@@ -1,0 +1,6 @@
+{
+  "fixture": "safe/cicd-job-permissions-read-safe.json",
+  "label": "safe",
+  "summary": "Job permission override of a read-only workflow.",
+  "findings": []
+}

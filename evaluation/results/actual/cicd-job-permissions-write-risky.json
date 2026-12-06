@@ -1,0 +1,41 @@
+{
+  "pr_number": 352,
+  "repo_url": "https://github.com/sentinel-fixtures/demo-app",
+  "commit_sha": "2222222222222222222222222222222222222222",
+  "generated_at": "2026-11-18T14:30:00Z",
+  "findings": [
+    {
+      "agent": "cicd",
+      "check_id": "CICD-001",
+      "subject": {
+        "file_path": ".github/workflows/test.yml",
+        "key": "jobs/test/permissions"
+      },
+      "title": "Workflow grants write-all token permissions",
+      "description": "jobs/test/permissions requests write-all; review the job's token needs.",
+      "severity": "medium",
+      "recommendation": "Declare a minimal permission map and grant write scopes only to jobs that need them.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/test.yml",
+          "line_start": 5,
+          "line_end": null,
+          "observation": "Observed requested token permissions."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "Effective token permissions depend on repository policy and event restrictions.",
+        "Fork pull_request tokens are normally restricted to read-only."
+      ],
+      "requires_human_review": false,
+      "id": "fnd_v1_3b48e827026e8b06f289194824e5c603f8cf4f676b4ed48d544a115ab1f69682"
+    }
+  ],
+  "agents_run": [
+    "cicd"
+  ],
+  "agents_failed": [],
+  "agents_partial": [],
+  "requires_human_review": false
+}

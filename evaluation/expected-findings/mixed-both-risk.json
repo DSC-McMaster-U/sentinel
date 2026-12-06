@@ -1,0 +1,63 @@
+{
+  "fixture": "risky/mixed-both-risk.json",
+  "label": "risky",
+  "summary": "Dependency risk=True, workflow risk=True; docs are unrelated.",
+  "findings": [
+    {
+      "agent": "dependency",
+      "check_id": "DEP-003",
+      "subject": {
+        "file_path": "package-lock.json",
+        "key": "packages/node_modules/fast-xml-parser/advisories/GHSA-6w63-h3fj-q4vw"
+      },
+      "title": "DEP-003: fast-xml-parser 4.2.3 is affected by CVE-2023-34104",
+      "description": "The resolved version matches the affected range in the frozen GHSA-6w63-h3fj-q4vw research excerpt; the manifest range alone is insufficient.",
+      "severity": "high",
+      "recommendation": "Resolve to a version outside this advisory range, and check other advisories separately.",
+      "evidence": [
+        {
+          "file_path": "package-lock.json",
+          "line_start": 7,
+          "line_end": null,
+          "observation": "The lockfile resolves fast-xml-parser to 4.2.3, within >=4.1.3, <4.2.4."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "Synthetic regression input; runtime reachability is not established."
+      ],
+      "requires_human_review": true
+    },
+    {
+      "agent": "cicd",
+      "check_id": "CICD-003",
+      "subject": {
+        "file_path": ".github/workflows/comment.yml",
+        "key": "jobs/comment/steps/index/0/run"
+      },
+      "title": "Untrusted context is interpolated into a script",
+      "description": "A PR author controls the title expanded into shell source before execution.",
+      "severity": "high",
+      "recommendation": "Pass the title through env and quote its expansion.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/comment.yml",
+          "line_start": 7,
+          "line_end": null,
+          "observation": "The run block interpolates the PR title directly into script source."
+        },
+        {
+          "file_path": ".github/workflows/comment.yml",
+          "line_start": 1,
+          "line_end": null,
+          "observation": "The event is pull_request_target."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "Synthetic regression input; runtime reachability is not established."
+      ],
+      "requires_human_review": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "pr_number": 103,
+  "repo_url": "https://github.com/example/sentinel-fixtures",
+  "commit_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "generated_at": "2026-11-15T00:00:00Z",
+  "findings": [],
+  "agents_run": [
+    "dependency"
+  ],
+  "agents_failed": [
+    "dependency"
+  ],
+  "agents_partial": [],
+  "requires_human_review": true
+}

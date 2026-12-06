@@ -1,0 +1,50 @@
+{
+  "pr_number": 345,
+  "repo_url": "https://github.com/sentinel-fixtures/demo-app",
+  "commit_sha": "2222222222222222222222222222222222222222",
+  "generated_at": "2026-11-18T14:30:00Z",
+  "findings": [
+    {
+      "agent": "cicd",
+      "check_id": "CICD-003",
+      "subject": {
+        "file_path": ".github/workflows/comment.yml",
+        "key": "jobs/comment/steps/index/0/run"
+      },
+      "title": "Untrusted context is interpolated into a script",
+      "description": "${{ github.event.pull_request.title }} is expanded directly into run script source before shell execution.",
+      "severity": "high",
+      "recommendation": "Pass untrusted values through environment variables and quote them in the script.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/comment.yml",
+          "line_start": 7,
+          "line_end": null,
+          "observation": "Direct attacker-controlled context interpolation."
+        },
+        {
+          "file_path": ".github/workflows/comment.yml",
+          "line_start": 1,
+          "line_end": null,
+          "observation": "Privileged workflow event."
+        }
+      ],
+      "confidence": 0.9,
+      "uncertainty": [
+        "Effective token permissions depend on repository policy and event restrictions.",
+        "Shell semantics and escaping require review."
+      ],
+      "requires_human_review": true,
+      "id": "fnd_v1_1708c0018677b2f185761e0b4985e17737ddd0028180e7adf991dcc232cddc5d"
+    }
+  ],
+  "agents_run": [
+    "cicd",
+    "dependency"
+  ],
+  "agents_failed": [
+    "dependency"
+  ],
+  "agents_partial": [],
+  "requires_human_review": true
+}
