@@ -179,6 +179,76 @@ and `fixture.*` check IDs in this repo are illustrative, not approved #2 rules.
 }
 ```
 
+### Subject-key conventions (#36)
+
+A finding's identity is `[agent, check_id, subject.file_path, subject.key]`, so each
+check must build `subject` the same way on every scan. The key names the flagged
+object, never the wording, location or severity of the finding.
+
+**Rules for every check**
+
+- `file_path` is repository-relative with `/` separators, no leading `./` or `/`, and
+  the case Git reports. The same manifest in two directories (e.g. `package.json`
+  and `web/package.json`) is two subjects.
+- `key` is `/`-separated, from the broadest object to the narrowest, with no leading
+  or trailing `/` and no empty segments. Fixed segments (`dependencies`, `jobs`,
+  `steps`, `advisories`, ...) are written exactly as in the tables below. Values
+  taken from the inspected file (package names, job IDs, step IDs, advisory IDs) are
+  copied verbatim; their case is significant.
+- A key never contains line numbers, versions, severity, descriptions or commit SHAs.
+  Moving a line, rewording a finding, changing its severity or bumping a version
+  therefore keeps the ID.
+- One check on one subject is one finding. If a check can report several
+  occurrences in the same file, extend the key down to the narrowest object so each
+  gets its own ID.
+- Renaming a package, job, step ID or file produces a new ID (no rename
+  reconciliation, as above). A step without an `id` is keyed by its zero-based
+  position in `steps`, so inserting a step before it changes its ID; give steps an
+  `id` to keep identities stable.
+- Different checks never collide even on the same subject, because `check_id` is
+  part of the ID.
+
+**Dependency keys** (check IDs from `docs/security-checks/`; the #15 implementation
+must follow these)
+
+| Check | `file_path` | `key` | Example |
+| --- | --- | --- | --- |
+| DEP-001 typosquatting | manifest | `<section>/<package>` | `package.json`, `dependencies/lodash` |
+| DEP-002 install script in a dependency | manifest, or lockfile for a transitive package | `<section>/<package>` or `packages/<lockfile entry>` | `package-lock.json`, `packages/node_modules/foo/node_modules/bar` |
+| DEP-002 install script in the project's own manifest | manifest | `scripts/<hook>` | `package.json`, `scripts/postinstall` |
+| DEP-003 vulnerable version | the file holding the resolved version (lockfile if changed, else manifest) | `<package key>/advisories/<GHSA id>` | `package-lock.json`, `packages/node_modules/fast-xml-parser/advisories/GHSA-6w63-h3fj-q4vw` |
+
+- `<section>` is the manifest field: `dependencies`, `devDependencies`,
+  `optionalDependencies` or `peerDependencies`. The same package in two sections is
+  two subjects. A scoped name (`@scope/name`) is used as written.
+- An aliased dependency is keyed by the name declared in the manifest, not the
+  package it resolves to.
+- `<lockfile entry>` is the lockfile's own entry path: for `package-lock.json` the
+  `packages` path such as `node_modules/foo/node_modules/bar`. For `yarn.lock` and
+  `pnpm-lock.yaml` use the package name, and append `@<resolved version>` only when
+  the same name resolves to several versions in that file, so entries stay distinct.
+- DEP-003 adds the advisory ID because two advisories on one package are two
+  findings. A new advisory on the same package is a new ID; a version bump that stays
+  affected by the same advisory keeps its ID.
+
+**CI/CD keys** (implemented in #16)
+
+| Check | `file_path` | `key` |
+| --- | --- | --- |
+| CICD-001 workflow-level permissions | `.github/workflows/<file>` | `permissions` |
+| CICD-001 job-level permissions | `.github/workflows/<file>` | `jobs/<job id>/permissions` |
+| CICD-002 action used by a step | `.github/workflows/<file>` | `jobs/<job id>/steps/id/<step id>/uses` or `jobs/<job id>/steps/index/<n>/uses` |
+| CICD-002 reusable workflow used by a job | `.github/workflows/<file>` | `jobs/<job id>/uses` |
+| CICD-003 privileged job consuming untrusted head code | `.github/workflows/<file>` | `jobs/<job id>` |
+| CICD-003 untrusted context in a script | `.github/workflows/<file>` | `jobs/<job id>/steps/id/<step id>/run` or `jobs/<job id>/steps/index/<n>/run` |
+
+Job IDs and step IDs are GitHub's own identifiers, so they cannot contain `/` and
+the segments stay unambiguous. Workflow-level and job-level keys differ, so the same
+scope declared at both levels stays two findings.
+
+`example.*`, `mock.*` and `fixture.*` check IDs predate these conventions;
+the representative keys are checked in `backend/tests/unit/test_subject_keys.py`.
+
 ## `ReviewReport` (combined findings)
 
 Defined in `backend/app/schemas/review_report.py`. Built by
