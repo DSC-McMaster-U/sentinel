@@ -1,0 +1,51 @@
+{
+  "repository": {
+    "owner": "example",
+    "name": "demo",
+    "full_name": "example/demo",
+    "url": "https://github.com/example/demo",
+    "default_branch": "main"
+  },
+  "pr_number": 42,
+  "title": "Update dependencies and build configuration",
+  "author": "contributor",
+  "base_branch": "main",
+  "head_branch": "update-build",
+  "base_sha": "abc123",
+  "head_sha": "def456",
+  "url": "https://github.com/example/demo/pull/42",
+  "created_at": "2026-11-10T12:00:00Z",
+  "updated_at": "2026-11-10T12:05:00Z",
+  "files_changed": [
+    {
+      "path": "package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "path": "web/package.json",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "path": "Dockerfile",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1
+    },
+    {
+      "path": "README.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1
+    }
+  ]
+}

@@ -1,9 +1,8 @@
 # backend/
 
 The Sentinel backend: a Python FastAPI service that accepts pull request data
-and returns structured security findings. The review service can run the
-LangGraph workflow; `POST /reviews` currently uses the original mock review
-function while API-to-workflow integration is completed in #9.
+and returns structured security findings. `POST /reviews` runs the LangGraph workflow with placeholder agents and
+returns a validated `ReviewReport`.
 
 | Path | What goes here | Primary owners |
 | --- | --- | --- |
@@ -45,31 +44,59 @@ example, expected output, test commands, and the remaining API integration work.
 The example runs locally without an HTTP server or GitHub credentials. Its
 findings demonstrate the workflow; the placeholder agents do not analyze code.
 
-## Try the API manually (optional)
+## Reproduce the end-to-end API demo
 
-From `backend/` with the same environment active:
+This demo needs no GitHub credentials, LLM keys, or external services. The
+placeholder agents report changed files without analyzing their contents.
+
+From the repository root, after installing the backend dependencies:
 
 ```bash
+source .venv/bin/activate
+cd backend
 python -m uvicorn app.main:app --reload
 ```
 
-In the [interactive API docs](http://127.0.0.1:8000/docs), use **Try it out**
-on either endpoint:
-
-- `GET /health` returns `200` with `{"status":"ok"}`.
-- For `POST /reviews`, paste the
-  [sample PR JSON](../docs/architecture/CONTRACTS.md#pullrequestinput).
-  Expect `200` with one mock dependency finding for `package.json`.
-
-**Or use `curl`.** Leave the server running and open a second terminal.
-Save the sample PR JSON linked above as `sample_pr.json` in that terminal's
-current directory, then run:
+Leave the server running. In a second terminal, from the repository root:
 
 ```bash
-curl -i http://127.0.0.1:8000/health
-curl -i -X POST http://127.0.0.1:8000/reviews \
+curl --fail-with-body -sS http://127.0.0.1:8000/health
+curl --fail-with-body -sS http://127.0.0.1:8000/reviews \
   -H 'Content-Type: application/json' \
-  --data-binary @sample_pr.json
+  --data-binary @backend/tests/integration/fixtures/sample_pr.json
+```
+
+Expect HTTP `200` and a JSON report containing these values (other fields,
+including the generated timestamp, findings, and finding IDs, are also returned):
+
+```json
+{
+  "pr_number": 42,
+  "repo_url": "https://github.com/example/demo",
+  "commit_sha": "def456",
+  "agents_run": ["dependency", "cicd", "release"],
+  "agents_failed": [],
+  "agents_partial": [],
+  "requires_human_review": false
+}
+```
+
+The report contains four distinct low-severity, zero-confidence placeholder
+findings: dependency findings for `package.json` and `web/package.json`, a CI/CD
+finding for `.github/workflows/ci.yml`, and a release finding for `Dockerfile`.
+`README.md` is ignored. Agent list order should not be relied on. Each finding
+includes `check_id`, `subject`, evidence, and a computed stable `id`.
+
+You can also paste the fixture into `POST /reviews` in the
+[interactive API docs](http://127.0.0.1:8000/docs). Unrelated files yield empty
+`agents_run` and `findings` lists; missing required fields yield HTTP `422`.
+Empty findings indicate no selected checks, not a security guarantee.
+
+To verify the same HTTP-to-workflow path without starting a server, run from
+`backend/` with the environment active:
+
+```bash
+python -m pytest -q tests/integration/test_end_to_end.py
 ```
 
 ## Imports
