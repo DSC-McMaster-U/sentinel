@@ -26,5 +26,16 @@ To run the backend tests inside the same image:
 docker run --rm sentinel-backend-dev python -m pytest
 ```
 
-The FastAPI backend runs on its own. The MCP server is launched separately
-over standard input/output by its client, so this setup uses a single container.
+The image installs the local `sentinel-mcp` Python package because backend PR
+intake imports its GitHub adapter directly. It does not start an MCP server
+process; the FastAPI backend still runs in a single container.
+
+For webhook verification, export `GITHUB_WEBHOOK_SECRET` in your host shell and
+pass it at runtime. The value must match the GitHub webhook configuration:
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 -e GITHUB_WEBHOOK_SECRET sentinel-backend-dev
+```
+
+Optionally pass an exported `GITHUB_TOKEN` with `-e GITHUB_TOKEN` for authenticated
+read-only intake. Secrets are runtime configuration and are not built into the image.
