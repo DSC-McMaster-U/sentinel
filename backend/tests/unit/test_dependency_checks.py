@@ -98,20 +98,31 @@ def test_manifest_range_without_lockfile_produces_no_version_findings():
     assert output.findings == []
 
 
-def test_lockfile_only_bump_uses_context_and_anchors_to_added_version():
-    patch = """@@ -80,5 +80,5 @@
-     "node_modules/fast-xml-parser": {
+@pytest.mark.parametrize(
+    "entry_path",
+    [
+        "node_modules/fast-xml-parser",
+        "node_modules/foo/node_modules/fast-xml-parser",
+        "packages/app/node_modules/fast-xml-parser",
+    ],
+)
+def test_lockfile_only_bump_uses_context_and_anchors_to_added_version(entry_path):
+    patch = f"""@@ -80,5 +80,5 @@
+     "{entry_path}": {{
 -      "version": "4.1.2",
 +      "version": "4.1.3",
-       "dependencies": {
+       "dependencies": {{
          "strnum": "^1.0.5"
-       }
+       }}
 """
     output = run(agent_input(changed_file("package-lock.json", patch)))
 
     assert output.status == "success"
     (finding,) = output.findings
     assert finding.check_id == "DEP-003"
+    assert (
+        finding.subject.key == f"packages/{entry_path}/advisories/GHSA-6w63-h3fj-q4vw"
+    )
     assert finding.evidence[0].line_start == 81
 
 
@@ -149,6 +160,98 @@ def test_unchanged_hook_and_version_do_not_produce_findings():
     output = run(agent_input(changed_file("package-lock.json", patch)))
     assert output.status == "success"
     assert output.findings == []
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        """@@ -50,4 +50,4 @@
+     "node_modules/esbuild": {
+-      "version": "0.19.0",
++      "version": "0.19.1",
+       "hasInstallScript": true
+     },
+""",
+        """@@ -50,4 +50,4 @@
+-    "node_modules/esbuild": {
+-      "version": "0.19.0",
+-      "hasInstallScript": true
+-    },
++    "node_modules/esbuild": {
++      "version": "0.19.1",
++      "hasInstallScript": true
++    },
+""",
+        """@@ -50 +50 @@
+-    "node_modules/esbuild": {"version": "0.19.0", "hasInstallScript": true},
++    "node_modules/esbuild": {"version": "0.19.1", "hasInstallScript": true},
+""",
+        """@@ -50,4 +50,4 @@
+-    "node_modules/esbuild": {
+-      "version": "0.19.0",
+-      "hasInstallScript": true
+-    },
++        "node_modules/esbuild": {
++            "version": "0.19.1",
++            "hasInstallScript": true
++        },
+""",
+    ],
+)
+def test_version_bump_with_unchanged_hook_does_not_produce_findings(patch):
+    output = run(agent_input(changed_file("package-lock.json", patch)))
+    assert output.status == "success"
+    assert output.findings == []
+
+
+def test_entry_split_across_lines_does_not_hide_other_findings():
+    patch = """@@ -50,3 +50,4 @@
+     "node_modules/a": {"version": "1.0.0",
+       "license": "MIT"},
++    "node_modules/eslint-scope": {"version": "3.7.2"},
+     "node_modules/b": {
+"""
+    output = run(agent_input(changed_file("package-lock.json", patch)))
+    assert output.status == "success"
+    (finding,) = output.findings
+    assert finding.check_id == "DEP-002"
+    assert finding.severity == "critical"
+    assert finding.subject.key == "packages/node_modules/eslint-scope"
+
+
+def test_new_nested_scoped_entry_with_hook_in_context_is_reported():
+    patch = """@@ -50,4 +50,4 @@
+-    "node_modules/old/node_modules/@scope/pkg": {
++    "node_modules/new/node_modules/@scope/pkg": {
+       "version": "1.2.3",
+       "hasInstallScript": true
+     },
+"""
+    output = run(agent_input(changed_file("package-lock.json", patch)))
+    assert output.status == "success"
+    (finding,) = output.findings
+    assert finding.check_id == "DEP-002"
+    assert finding.severity == "low"
+    assert finding.subject.key == "packages/node_modules/new/node_modules/@scope/pkg"
+    assert finding.evidence[0].line_start == 50
+
+
+def test_compromised_copies_in_distinct_install_paths_have_distinct_subjects():
+    patch = """@@ -50 +50,3 @@
+     "node_modules/eslint-scope": {"version": "3.7.1"},
++    "node_modules/foo/node_modules/eslint-scope": {"version": "3.7.2"},
++    "packages/app/node_modules/eslint-scope": {"version": "3.7.2"},
+"""
+    output = run(agent_input(changed_file("package-lock.json", patch)))
+    assert output.status == "success"
+    assert {finding.subject.key for finding in output.findings} == {
+        "packages/node_modules/foo/node_modules/eslint-scope",
+        "packages/packages/app/node_modules/eslint-scope",
+    }
+    assert len({finding.id for finding in output.findings}) == 2
+    assert {finding.check_id for finding in output.findings} == {"DEP-002"}
+    assert {finding.severity for finding in output.findings} == {"critical"}
+    assert {finding.evidence[0].line_start for finding in output.findings} == {51, 52}
 
 
 @pytest.mark.parametrize("spec", ["3.7.2", "^3.7.2"])

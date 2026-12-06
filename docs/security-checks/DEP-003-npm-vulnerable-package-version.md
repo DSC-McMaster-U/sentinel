@@ -90,10 +90,11 @@
 Sentinel compares changed, resolved npm v2/v3 lockfile versions with bundled
 advisories. The initial dataset covers GHSA-6w63-h3fj-q4vw. The comparator
 supports stable SemVer releases and comma-separated comparison bounds. npm
-manifest ranges and prereleases are outside this initial advisory check.
+manifest ranges and resolved prereleases such as `4.2.0-beta.1` are outside
+this initial advisory check.
 
 Advisory ranges are validated when the dataset loads, so an unsupported bound
-fails CI rather than a review. The check reads npm-formatted `packages` entries at
-`node_modules/<name>`. The lockfile hunk must show both the package entry and
-the changed version. Coverage excludes nested entries, other package managers,
-and advisories outside the bundled dataset.
+fails CI rather than a review. The check reads npm-formatted `packages` entries
+whose paths end in `node_modules/<name>`, including nested and workspace installs.
+The lockfile hunk must show both the package entry and its resolved version.
+Coverage is limited to npm and the bundled advisories.

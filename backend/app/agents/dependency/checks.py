@@ -22,7 +22,7 @@ from .patch import (
     lock_indent,
     manifest_dependencies,
     manifest_indent,
-    new_side,
+    parse_hunks,
     root_dependency_sections,
 )
 
@@ -163,7 +163,7 @@ def _lock_findings(
     path: str, entry: LockEntry, declared_compromises: set[str]
 ) -> Iterator[SecurityFinding]:
     name = entry.name
-    package_key = f"packages/node_modules/{name}"
+    package_key = f"packages/{entry.path}"
     _, actual_name = entry.fields.get("name", (None, name))
     _, link = entry.fields.get("link", (None, False))
     if actual_name != name or link is True:
@@ -171,21 +171,27 @@ def _lock_findings(
 
     version_line, version = entry.fields.get("version", (None, None))
     hook_line, has_hook = entry.fields.get("hasInstallScript", (None, False))
+    new_entry = entry.heading if entry.heading.added else None
     version_change = version_line if version_line and version_line.added else None
     hook_change = hook_line if hook_line and hook_line.added else None
-    changed_line = version_change or hook_change
+    version_evidence = version_change or new_entry
+    hook_evidence = hook_change or new_entry
+    changed_line = version_change or hook_evidence
     if changed_line is None:
         return
 
     release = f"{name}@{version}"
     if release in _DATA["compromised"]:
-        if release not in declared_compromises:
+        same_root_release = (
+            entry.path == f"node_modules/{name}" and release in declared_compromises
+        )
+        if not same_root_release:
             yield _compromised(path, package_key, release, changed_line)
-    elif has_hook is True:
+    elif has_hook is True and hook_evidence:
         yield _finding(
             _evidence(
                 path,
-                hook_change or changed_line,
+                hook_evidence,
                 f"The lockfile records hasInstallScript: true for {name}.",
             ),
             package_key,
@@ -196,7 +202,7 @@ def _lock_findings(
             uncertainty="The diff does not expose the hook's behavior.",
         )
 
-    if version_change is None or not isinstance(version, str):
+    if version_evidence is None or not isinstance(version, str):
         return
     for advisory in _DATA["advisories"]:
         if name != advisory["package"] or not matches_range(
@@ -209,7 +215,7 @@ def _lock_findings(
             f"{advisory['affected_range']} for {advisory_id} ({cve}). {advisory['source']}"
         )
         yield _finding(
-            _evidence(path, version_change, observation),
+            _evidence(path, version_evidence, observation),
             f"{package_key}/advisories/{advisory_id}",
             "DEP-003",
             title=f"DEP-003: {name} {version} is affected by {cve}",
@@ -237,7 +243,8 @@ def run_checks(agent_input: AgentInput) -> AgentOutput:
             errors.append(f"{file.path}: missing patch")
             continue
         try:
-            chunks = new_side(file.patch)
+            hunks = parse_hunks(file.patch)
+            chunks = [hunk.lines for hunk in hunks]
             if path.name == "package.json":
                 unit = manifest_indent(chunks)
                 manifests[path] = [
@@ -251,8 +258,11 @@ def run_checks(agent_input: AgentInput) -> AgentOutput:
                 for chunk in chunks:
                     for name, spec, section in root_dependency_sections(chunk, unit):
                         root_sections.setdefault((name, spec), set()).add(section)
+                old_unit = lock_indent([hunk.old for hunk in hunks])
                 locks[path] = [
-                    entry for chunk in chunks for entry in lock_entries(chunk, unit)
+                    entry
+                    for hunk in hunks
+                    for entry in lock_entries(hunk, unit, old_unit)
                 ]
                 hints[path.parent] = root_sections
         except ValueError as error:

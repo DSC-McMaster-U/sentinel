@@ -157,15 +157,17 @@
 Sentinel reports exact matches to bundled incident records as Critical. It
 matches a pinned npm declaration or a visible resolved lockfile version. It
 reports a visible `hasInstallScript: true` marker as Low when the hook's
-behavior is unconfirmed and the diff adds or changes the version or marker.
+behavior is unconfirmed and the diff introduces the marker or the package
+entry. A version bump with an unchanged marker does not trigger a Low finding.
 When a changed manifest pin and its sibling lockfile identify the same
-compromised release, the manifest finding represents that match. Pins in
-top-level `overrides` entries are checked too, including version-qualified
-selectors such as `eslint-scope@3.7.1`; nested override objects are not.
+compromised release at the root install path, the manifest finding represents
+that match. Pins in top-level `overrides` entries are checked too, including
+version-qualified selectors such as `eslint-scope@3.7.1`; nested override
+objects are not.
 
-The check uses npm v2/v3 `packages` entries at `node_modules/<name>`, with the
-indentation read from the visible lockfile structure. It does
-not resolve npm aliases, workspace links, or nested entries. A hoisted entry can
-belong to an indirect dependency. The diff does not expose the script contents
-or verify the artifact, so Sentinel cannot determine what an unconfirmed hook
-does.
+The check reads visible npm v2/v3 `packages` entries, including nested installs
+and packages installed under workspaces. It matches the final
+`node_modules/<name>` segment and keeps the full path in the finding. npm aliases
+and workspace links are outside its scope. The diff does not expose script
+contents or verify the artifact, so Sentinel cannot determine what an unconfirmed
+hook does.
