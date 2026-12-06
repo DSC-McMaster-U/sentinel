@@ -208,25 +208,31 @@ object, never the wording, location or severity of the finding.
 - Different checks never collide even on the same subject, because `check_id` is
   part of the ID.
 
-**Dependency keys** (check IDs from `docs/security-checks/`; the #15 implementation
-must follow these)
+**Dependency keys** (check IDs from `docs/security-checks/`; matches the #15
+implementation in `backend/app/agents/dependency/checks.py`)
 
 | Check | `file_path` | `key` | Example |
 | --- | --- | --- | --- |
 | DEP-001 typosquatting | manifest | `<section>/<package>` | `package.json`, `dependencies/lodash` |
-| DEP-002 install script in a dependency | manifest, or lockfile for a transitive package | `<section>/<package>` or `packages/<lockfile entry>` | `package-lock.json`, `packages/node_modules/foo/node_modules/bar` |
-| DEP-002 install script in the project's own manifest | manifest | `scripts/<hook>` | `package.json`, `scripts/postinstall` |
+| DEP-002 install script in a dependency | manifest, or lockfile for a resolved package | `<section>/<package>` or `packages/<lockfile entry>` | `package-lock.json`, `packages/node_modules/@scope/pkg` |
 | DEP-003 vulnerable version | the file holding the resolved version (lockfile if changed, else manifest) | `<package key>/advisories/<GHSA id>` | `package-lock.json`, `packages/node_modules/fast-xml-parser/advisories/GHSA-6w63-h3fj-q4vw` |
 
 - `<section>` is the manifest field: `dependencies`, `devDependencies`,
-  `optionalDependencies` or `peerDependencies`. The same package in two sections is
-  two subjects. A scoped name (`@scope/name`) is used as written.
+  `optionalDependencies`, `peerDependencies` or `overrides`. The same package in two
+  sections is two subjects. A scoped name (`@scope/name`) is used as written. When a
+  diff does not show which section a line belongs to, the section defaults to
+  `dependencies`.
+- The project's own lifecycle scripts (`scripts/<hook>`) are not flagged by the
+  initial checks, so they have no key yet. A later check that flags them should
+  use `scripts/<hook>` and add it here.
 - An aliased dependency is keyed by the name declared in the manifest, not the
   package it resolves to.
-- `<lockfile entry>` is the lockfile's own entry path: for `package-lock.json` the
-  `packages` path such as `node_modules/foo/node_modules/bar`. For `yarn.lock` and
-  `pnpm-lock.yaml` use the package name, and append `@<resolved version>` only when
-  the same name resolves to several versions in that file, so entries stay distinct.
+- `<lockfile entry>` is the lockfile's own entry path. The initial checks key
+  top-level `package-lock.json` entries as `node_modules/<package>` under
+  `packages`. A nested entry (`node_modules/foo/node_modules/bar`) would use its full
+  path. For `yarn.lock` and `pnpm-lock.yaml` use the package name, and append
+  `@<resolved version>` only when the same name resolves to several versions in that
+  file, so entries stay distinct.
 - DEP-003 adds the advisory ID because two advisories on one package are two
   findings. A new advisory on the same package is a new ID; a version bump that stays
   affected by the same advisory keeps its ID.
