@@ -17,7 +17,10 @@ const report: ReviewReport = {
   requires_human_review: true,
   findings: [
     {
+      id: "demo-1",
       agent: "cicd",
+      check_id: "CICD-001",
+      subject: { file_path: ".github/workflows/lint.yml", key: "permissions" },
       title: "Workflow grants write access to a read-only job",
       description: "The lint job checks out source files and reports lint results.",
       severity: "high",
@@ -35,7 +38,10 @@ const report: ReviewReport = {
       requires_human_review: true,
     },
     {
+      id: "demo-2",
       agent: "release",
+      check_id: "REL-001",
+      subject: { file_path: "package.json", key: "files" },
       title: "Release artifact includes source maps",
       description: "The package includes source maps beside the bundled JavaScript.",
       severity: "medium",
