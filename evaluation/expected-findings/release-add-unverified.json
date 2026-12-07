@@ -5,7 +5,12 @@
   "findings": [
     {
       "agent": "release",
-      "title": "REL-003: Remote release archive lacks a checksum",
+      "check_id": "fixture.release.remote-add-without-checksum",
+      "subject": {
+        "file_path": "Dockerfile",
+        "key": "stage/default/remote-add/https://releases.example.invalid/tool-1.0.tar.gz"
+      },
+      "title": "Remote release archive lacks a checksum",
       "description": "The release server can change the bytes included by ADD.",
       "severity": "medium",
       "recommendation": "Pin the trusted archive digest with --checksum.",

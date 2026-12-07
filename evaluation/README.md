@@ -58,8 +58,11 @@ The harness tests run in backend CI (`backend/tests/unit/test_evaluation_harness
 | `risky/DEP-002-eslint-config-prettier-risky` | risky | **critical** (dependency): 10.1.7 install hook launches a malicious DLL |
 | `safe/DEP-003-fast-xml-parser-safe` | safe | none: 4.2.4 is outside GHSA-6w63-h3fj-q4vw |
 | `risky/DEP-003-fast-xml-parser-risky` | risky | **high** (dependency): 4.2.3 is affected by CVE-2023-34104 |
+| `safe/release-add-verified` | safe | none: remote `ADD` pins a literal SHA-256 checksum |
+| `risky/release-add-unverified` | risky | **medium** (release): remote `ADD` has no checksum |
+| `risky/release-dockerfile-version-tag` | risky | **low** (release): full base-image version tag lacks a digest pin |
 
-That is 20 pull requests (10 safe, 10 risky) with 12 expected findings across
+That is 23 pull requests (11 safe, 12 risky) with 14 expected findings across
 all three agents. The CI/CD set is 3 safe + 3 risky. The safe cases are deliberately close to the risky ones
 (the same files and agents), so a check that only looks at file names
 produces false positives.
