@@ -1,7 +1,35 @@
-"""Build mock review reports for submitted pull requests."""
+"""Run pull request reviews and retain the original mock demo entry point."""
 
-from app.schemas import AgentOutput, Evidence, PullRequestInput, SecurityFinding
+from app.agents import cicd, dependency, release
+from app.agents.synthesis import synthesize
+from app.schemas import (
+    AgentOutput,
+    Evidence,
+    FindingSubject,
+    PullRequestInput,
+    SecurityFinding,
+)
 from app.schemas.review_report import ReviewReport, combine_findings
+from app.workflows.graph import build_review_graph
+
+_review_graph = build_review_graph(
+    agent_nodes={
+        "dependency": dependency.run,
+        "cicd": cicd.run,
+        "release": release.run,
+    },
+    synthesis_node=synthesize,
+)
+
+
+def build_review_report(pull_request: PullRequestInput) -> ReviewReport:
+    """Run the workflow and return its synthesized report for the PR's head commit.
+
+    The graph has no checkpointer, so each invocation uses fresh review state.
+    Workflow exceptions and invalid reports propagate to the caller.
+    """
+    result = _review_graph.invoke({"pull_request": pull_request})
+    return ReviewReport.model_validate(result["report"])
 
 
 def build_mock_review_report(pull_request: PullRequestInput) -> ReviewReport:
@@ -10,9 +38,8 @@ def build_mock_review_report(pull_request: PullRequestInput) -> ReviewReport:
     For issue #3, a change to the root package.json produces a sample finding.
     The mock uses the submitted file path and does not inspect the diff.
 
-    In issue #9, the service will pass the validated PR to LangGraph instead.
-    The workflow will select agents based on the changed files, and their
-    outputs will supply the findings in the same ReviewReport response.
+    Retained for existing API and evaluation callers. Use build_review_report
+    to run the LangGraph workflow with the placeholder agents and synthesis.
     """
 
     outputs: list[AgentOutput] = []
@@ -26,6 +53,8 @@ def build_mock_review_report(pull_request: PullRequestInput) -> ReviewReport:
     if manifest is not None:
         finding = SecurityFinding(
             agent="dependency",
+            check_id="mock.manifest-changed",
+            subject=FindingSubject(file_path=manifest.path, key="manifest"),
             title="Mock finding: dependency manifest changed",
             description="This sample finding shows how Sentinel reports a dependency change.",
             severity="low",

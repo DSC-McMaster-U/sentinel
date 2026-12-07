@@ -5,6 +5,11 @@
   "findings": [
     {
       "agent": "dependency",
+      "check_id": "fixture.dependency.unintended-package-selection",
+      "subject": {
+        "file_path": "package.json",
+        "key": "devDependencies/crossenv"
+      },
       "title": "DEP-001: Unintended package selection \u2014 crossenv instead of cross-env",
       "description": "The PR intends to use the cross-env project but adds crossenv in package.json. The official project identifies cross-env as its npm distribution, so the selected package does not match the stated intent.",
       "severity": "medium",

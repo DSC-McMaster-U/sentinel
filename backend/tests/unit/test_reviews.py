@@ -1,4 +1,4 @@
-"""Tests for the mock pull request review endpoint (#3)."""
+"""Tests for the workflow-backed pull request review endpoint (#9)."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -35,11 +35,11 @@ def sample_pr() -> dict:
     }
 
 
-def test_review_returns_mock_dependency_finding(sample_pr: dict) -> None:
+def test_review_returns_placeholder_dependency_finding(sample_pr: dict) -> None:
     response = client.post("/reviews", json=sample_pr)
 
     assert response.status_code == 200
-    report = ReviewReport.model_validate(response.json()) #response should be same a
+    report = ReviewReport.model_validate(response.json())
     assert report.pr_number == sample_pr["pr_number"]
     assert report.repo_url == sample_pr["repository"]["url"]
     assert report.commit_sha == sample_pr["head_sha"]
@@ -47,6 +47,17 @@ def test_review_returns_mock_dependency_finding(sample_pr: dict) -> None:
     assert len(report.findings) == 1
     assert report.findings[0].agent == "dependency"
     assert report.findings[0].evidence[0].file_path == "package.json"
+    assert response.json()["findings"][0]["id"] == report.findings[0].id
+
+
+def test_review_keeps_finding_id_across_requests_and_commits(sample_pr: dict) -> None:
+    first = client.post("/reviews", json=sample_pr)
+    sample_pr["head_sha"] = "new-commit"
+    later = client.post("/reviews", json=sample_pr)
+
+    assert first.status_code == later.status_code == 200
+    assert first.json()["findings"][0]["id"] == later.json()["findings"][0]["id"]
+    assert first.json()["commit_sha"] != later.json()["commit_sha"]
 
 
 def test_review_returns_no_findings_for_unrelated_file(sample_pr: dict) -> None:

@@ -5,4 +5,6 @@
 
 Run `pytest` from inside `backend/` once dependencies are set up. When you add a test subfolder, include an empty `__init__.py` so test files with the same name in different folders don't clash.
 
-> **TODO (Sprint 1, Parmeet, #9: "Integrate Sprint 1 Components into an End-to-End Sentinel Demo"):** passing end-to-end integration test for the demo path.
+The #9 demo is covered by `integration/test_end_to_end.py` using the sample
+`integration/fixtures/sample_pr.json`. It exercises the actual HTTP route,
+LangGraph, placeholder agents, and synthesis without external services.

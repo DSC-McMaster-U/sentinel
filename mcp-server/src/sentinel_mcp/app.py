@@ -16,11 +16,8 @@ class AppContext:
 async def app_lifespan(
     server: MCPServer[AppContext],
 ) -> AsyncIterator[AppContext]:
-    github = GitHubAdapter()
-    try:
+    async with GitHubAdapter() as github:
         yield AppContext(github=github)
-    finally:
-        await github.aclose()
 
 
 mcp = MCPServer("sentinel-mcp", lifespan=app_lifespan)
