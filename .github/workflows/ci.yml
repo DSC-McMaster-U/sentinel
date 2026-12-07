@@ -1,4 +1,4 @@
-name: Backend CI
+name: Sentinel CI
 
 # Check the proposed changes when a pull request is opened or updated.
 on:
@@ -39,3 +39,35 @@ jobs:
       - name: Run tests with pytest
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python -m pytest
+
+  frontend-checks:
+    name: Frontend lint, typecheck and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build

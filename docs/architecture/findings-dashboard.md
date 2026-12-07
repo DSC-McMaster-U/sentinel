@@ -125,7 +125,7 @@ decisions:
 | `agent` | Card header | Shown next to the location, for example `cicd · .github/workflows/preview.yml:4`. |
 | `ReviewReport.requires_human_review` | Page banner | Violet banner with the number of findings still open. |
 | `agents_run` / `agents_failed` / `agents_partial` | Summary | Lists the agents that ran. Failed and partial agents get an amber warning, because missing findings from them mean missing coverage. |
-| `commit_sha` / `generated_at` | Page header | Short SHA and local time. |
+| `commit_sha` / `generated_at` | Page header | Short SHA and timestamp with timezone. |
 
 `ReviewReport.severity_counts` is a Python property and is not in the API
 response, so the frontend computes it with `severityCounts()`.
@@ -249,9 +249,8 @@ Components receive data through props and call `onDecision` with a
 validated `ReviewDecisionDraft`. Fetching and saving belong in the page under
 `src/app/` and the API client in `src/lib/`.
 
-The prototype was typechecked with `tsc --strict` and rendered in a browser,
-but no Next.js app exists yet. When the app is initialized, the `@/*`
-import alias should map to `./src/*` (the `create-next-app` default).
+The [frontend demo](../../frontend/README.md) renders these components in
+Next.js with a mock report. The `@/*` import alias maps to `./src/*`.
 
 ## Open questions
 
