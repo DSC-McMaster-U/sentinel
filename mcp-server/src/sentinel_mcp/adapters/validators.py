@@ -28,4 +28,3 @@ def validate_expected_file_count(expected_file_count: int) -> int:
     ):
         raise GitHubInvalidInputError("expected_file_count must be >= 0")
     return expected_file_count
-

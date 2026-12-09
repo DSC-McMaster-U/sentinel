@@ -12,6 +12,30 @@ Tools should return **structured facts** (normalized JSON), not raw data for the
 
 **Primary owners:** Toheeb + Parmeet (#3)
 
+## Tools
+
+### `get_workflow_files`
+
+Returns the full contents of the GitHub Actions workflow files in a repository.
+
+| Input        | Required | Description                                          |
+| ------------ | -------- | ---------------------------------------------------- |
+| `repository` | Yes      | `owner/repo`                                         |
+| `ref`        | No       | Branch, tag or commit SHA. Defaults to default branch |
+
+| Output              | Description                                                |
+| ------------------- | ---------------------------------------------------------- |
+| `files[].path`      | Path of the workflow file                                  |
+| `files[].size`      | Size in bytes                                              |
+| `files[].content`   | File text, or `null` if the file is too large              |
+| `files[].too_large` | `true` if the file is over 100,000 bytes (not downloaded)  |
+| `truncated`         | `true` if there were more than 20 workflow files           |
+
+- Only `.yml` and `.yaml` files directly inside `.github/workflows/` are read.
+- A repository with no workflows returns an empty `files` list.
+- A missing or inaccessible repository or ref, rate limits and other API failures return a tool error.
+- **Permissions:** read-only. A fine-grained `GITHUB_TOKEN` needs only **Contents: Read**; public repositories work without a token.
+
 ## Local Setup
 
 From the repository root, create and activate a virtual environment if not created already, then install `mcp-server` in editable mode:
