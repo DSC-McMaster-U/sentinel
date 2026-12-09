@@ -1,4 +1,4 @@
-"""End-to-end graph tests using the real placeholder agents and synthesis node."""
+"""Graph routing with the CI/CD checks, placeholder peers and synthesis node."""
 
 import pytest
 
@@ -6,6 +6,7 @@ from app.agents import cicd, dependency, release
 from app.agents.synthesis import synthesize
 from app.schemas import ChangedFile, PullRequestInput
 from app.workflows.graph import build_review_graph
+from tests.unit.test_cicd_checks import added
 
 
 @pytest.fixture
@@ -31,7 +32,9 @@ def make_pr(*paths):
         "head_sha": "head456", "url": "https://github.com/example/sentinel/pull/42",
         "created_at": "2026-11-17T12:00:00Z", "updated_at": "2026-11-17T12:00:00Z",
         "files_changed": [
-            ChangedFile(path=p, status="modified", additions=1, deletions=1).model_dump()
+            (added("on: pull_request\npermissions: write-all\njobs: {}", path=p)
+             if p.startswith(".github/workflows/") else
+             ChangedFile(path=p, status="modified", additions=1, deletions=1)).model_dump()
             for p in paths
         ],
     })
@@ -65,3 +68,22 @@ def test_unrelated_changes_produce_empty_report(graph):
     assert report.findings == []
     assert report.agents_run == []
     assert not report.requires_human_review
+
+
+def test_safe_workflow_runs_agent_without_fabricating_findings(graph):
+    pr = make_pr(".github/workflows/ci.yml")
+    pr.files_changed = [added("on: pull_request\npermissions: read-all\njobs: {}")]
+    report = graph.invoke({"pull_request": pr})["report"]
+    assert report.agents_run == ["cicd"]
+    assert report.findings == []
+    assert not report.agents_failed
+    assert not report.agents_partial
+
+
+def test_missing_patch_surfaces_failure_in_report(graph):
+    pr = make_pr(".github/workflows/ci.yml")
+    pr.files_changed[0].patch = None
+    report = graph.invoke({"pull_request": pr})["report"]
+    assert report.agents_failed == ["cicd"]
+    assert report.findings == []
+    assert report.requires_human_review
