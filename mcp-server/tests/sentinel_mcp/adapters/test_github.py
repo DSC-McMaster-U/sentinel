@@ -1,5 +1,6 @@
 import httpx2
 import pytest
+
 from sentinel_mcp.adapters import (
     GitHubAdapter,
     GitHubAuthError,
