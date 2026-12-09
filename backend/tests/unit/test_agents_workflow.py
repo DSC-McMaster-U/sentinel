@@ -1,4 +1,4 @@
-"""End-to-end graph tests using the real placeholder agents and synthesis node."""
+"""End-to-end graph tests using the registered agents and synthesis node."""
 
 import pytest
 
@@ -21,6 +21,14 @@ def graph():
 
 
 def make_pr(*paths):
+    manifest_patch = """@@ -1,5 +1,5 @@
+ {
+   "devDependencies": {
+-    "cross-env": "*"
++    "crossenv": "*"
+   }
+ }
+"""
     return PullRequestInput.model_validate({
         "repository": {
             "owner": "example", "name": "sentinel", "full_name": "example/sentinel",
@@ -31,7 +39,10 @@ def make_pr(*paths):
         "head_sha": "head456", "url": "https://github.com/example/sentinel/pull/42",
         "created_at": "2026-11-17T12:00:00Z", "updated_at": "2026-11-17T12:00:00Z",
         "files_changed": [
-            ChangedFile(path=p, status="modified", additions=1, deletions=1).model_dump()
+            ChangedFile(
+                path=p, status="modified", additions=1, deletions=1,
+                patch=manifest_patch if p.endswith("package.json") else None,
+            ).model_dump()
             for p in paths
         ],
     })

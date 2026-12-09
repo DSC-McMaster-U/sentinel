@@ -7,4 +7,5 @@ Run `pytest` from inside `backend/` once dependencies are set up. When you add a
 
 The #9 demo is covered by `integration/test_end_to_end.py` using the sample
 `integration/fixtures/sample_pr.json`. It exercises the actual HTTP route,
-LangGraph, placeholder agents, and synthesis without external services.
+LangGraph, the real dependency agent, the CI/CD and release placeholders, and
+synthesis without external services.

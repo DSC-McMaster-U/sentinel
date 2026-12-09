@@ -9,6 +9,16 @@ from app.services.review_service import build_review_report
 
 @pytest.fixture
 def sample_pr() -> PullRequestInput:
+    manifest_patches = {
+        "package.json": (
+            '@@ -1,5 +1,5 @@\n {\n   "devDependencies": {\n'
+            '-    "cross-env": "*"\n+    "crossenv": "*"\n   }\n }\n'
+        ),
+        "web/package.json": (
+            '@@ -1,5 +1,5 @@\n {\n   "dependencies": {\n'
+            '-    "lodash": "4.17.20"\n+    "lodash": "4.17.21"\n   }\n }\n'
+        ),
+    }
     return PullRequestInput.model_validate(
         {
             "repository": {
@@ -29,7 +39,13 @@ def sample_pr() -> PullRequestInput:
             "created_at": "2026-11-17T12:00:00Z",
             "updated_at": "2026-11-17T12:00:00Z",
             "files_changed": [
-                {"path": path, "status": "modified", "additions": 1, "deletions": 1}
+                {
+                    "path": path,
+                    "status": "modified",
+                    "additions": 1,
+                    "deletions": 1,
+                    "patch": manifest_patches.get(path),
+                }
                 for path in (
                     "package.json",
                     "web/package.json",
@@ -54,15 +70,14 @@ def test_review_report_contains_routed_findings_and_pr_metadata(
     assert set(report.agents_run) == {"dependency", "cicd", "release"}
     assert report.agents_failed == []
     assert report.agents_partial == []
-    assert not report.requires_human_review
-    assert len(report.findings) == 4
+    assert report.requires_human_review
+    assert len(report.findings) == 3
     assert {(finding.agent, finding.subject.file_path) for finding in report.findings} == {
         ("dependency", "package.json"),
-        ("dependency", "web/package.json"),
         ("cicd", ".github/workflows/ci.yml"),
         ("release", "Dockerfile"),
     }
-    assert len({finding.id for finding in report.findings}) == 4
+    assert len({finding.id for finding in report.findings}) == 3
     assert ReviewReport.model_validate_json(report.model_dump_json()) == report
 
 
@@ -123,4 +138,4 @@ def test_review_report_keeps_successive_reviews_independent(
     assert later.findings[0].subject.file_path == ".dockerignore"
     assert first.pr_number == 42
     assert first.commit_sha == "head456"
-    assert len(first.findings) == 4
+    assert len(first.findings) == 3

@@ -84,3 +84,17 @@
   - **Unresolved version ranges:** A manifest range may allow both affected and unaffected versions. Use the resolved version before reporting a match.
   - **Usage conditions and mitigations:** An affected version does not prove exploitation in the application. For this advisory, the maintainer documents `processEntities: false` as a workaround.
   - **Advisory-specific results:** A version patched for one advisory may be affected by another. A non-match applies only to the advisory checked.
+
+## Sentinel implementation and limitations
+
+Sentinel compares changed, resolved npm v2/v3 lockfile versions with bundled
+advisories. The initial dataset covers GHSA-6w63-h3fj-q4vw. The comparator
+supports stable SemVer releases and comma-separated comparison bounds. npm
+manifest ranges and resolved prereleases such as `4.2.0-beta.1` are outside
+this initial advisory check.
+
+Advisory ranges are validated when the dataset loads, so an unsupported bound
+fails CI rather than a review. The check reads npm-formatted `packages` entries
+whose paths end in `node_modules/<name>`, including nested and workspace installs.
+The lockfile hunk must show both the package entry and its resolved version.
+Coverage is limited to npm and the bundled advisories.
