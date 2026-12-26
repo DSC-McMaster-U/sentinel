@@ -71,7 +71,7 @@ class GitHubAdapter:
 
             if not isinstance(page, list) or (
                 isinstance(page, list)
-                and not all([isinstance(item, dict) for item in page])
+                and not all(isinstance(item, dict) for item in page)
             ):
                 raise GitHubUpstreamError("Expected a JSON array for PR changed files.")
 

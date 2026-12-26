@@ -710,16 +710,18 @@ GitHub Actions will be used for:
 
 ## Team Members
 
-Sentinel is led by Lukhsaan Elankumaran with twelve contributors organized into six pairs. Assignments can change based on contributor preferences and sprint planning; GitHub issue assignees are the source of truth.
+Sentinel is led by Lukhsaan Elankumaran with eleven contributors, organized into pairs where possible. Assignments can change based on contributor preferences and sprint planning; GitHub issue assignees are the source of truth.
 
 | Primary workstream | Pair | Sprint 1 focus |
 |---|---|---|
 | Agent Orchestration (#1) | Neel Oza and Alex Melnbardis | LangGraph state, routing and mock agents |
-| Security Checks (#2) | Jindo (Jin) Kim and Behzad Janjua | Dependency and CI/CD detection rules |
+| Security Checks (#2) | Behzad Janjua | Dependency and CI/CD detection rules |
 | Backend and MCP (#3) | Toheeb Eji and Parmeet Abbat | FastAPI endpoints and read-only MCP tool |
 | Repository Context (#4) | Yug Vashisth and Nana Appiagyei Poku | Repository ingestion and retrieval (Alex builds the LangGraph retrieval adapter) |
 | Cloud and DevOps (#5) | Saqib Khan and Ronn Philip | Local Docker, GitHub Actions and setup docs |
 | Dashboard and Evaluation (#6) | Sarthak Kulashari and Rohit Suryadevara | Findings UI and labelled test fixtures |
+
+Jindo (Jin) Kim co-led the Sprint 1 security check research (#2) and has since left the project.
 
 **Cross-team coordination:** Ronn and Neel own the shared schemas (#7, done); Lukhsaan owns the contribution guidelines (#8, done); Parmeet leads the Sprint 1 integration demo (#9). These are additional responsibilities, not separate full-time teams.
 

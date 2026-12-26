@@ -1,4 +1,4 @@
-"""Graph routing with the CI/CD checks, placeholder peers and synthesis node."""
+"""Graph routing with the dependency and CI/CD checks, placeholder release agent and synthesis node."""
 
 import pytest
 
@@ -22,6 +22,14 @@ def graph():
 
 
 def make_pr(*paths):
+    manifest_patch = """@@ -1,5 +1,5 @@
+ {
+   "devDependencies": {
+-    "cross-env": "*"
++    "crossenv": "*"
+   }
+ }
+"""
     return PullRequestInput.model_validate({
         "repository": {
             "owner": "example", "name": "sentinel", "full_name": "example/sentinel",
@@ -34,7 +42,10 @@ def make_pr(*paths):
         "files_changed": [
             (added("on: pull_request\npermissions: write-all\njobs: {}", path=p)
              if p.startswith(".github/workflows/") else
-             ChangedFile(path=p, status="modified", additions=1, deletions=1)).model_dump()
+             ChangedFile(
+                 path=p, status="modified", additions=1, deletions=1,
+                 patch=manifest_patch if p.endswith("package.json") else None,
+             )).model_dump()
             for p in paths
         ],
     })

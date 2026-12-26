@@ -3,19 +3,19 @@
 from .exceptions import (
     GitHubAdapterError,
     GitHubAuthError,
+    GitHubInvalidInputError,
     GitHubNotFoundError,
     GitHubRateLimitError,
     GitHubUpstreamError,
-    GitHubInvalidInputError,
 )
 from .github import GitHubAdapter
 
 __all__ = [
     "GitHubAdapter",
     "GitHubAdapterError",
-    "GitHubUpstreamError",
-    "GitHubRateLimitError",
-    "GitHubNotFoundError",
     "GitHubAuthError",
     "GitHubInvalidInputError",
+    "GitHubNotFoundError",
+    "GitHubRateLimitError",
+    "GitHubUpstreamError",
 ]
