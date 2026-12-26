@@ -1,0 +1,30 @@
+{
+  "repository": {
+    "owner": "sentinel-fixtures",
+    "name": "demo-app",
+    "full_name": "sentinel-fixtures/demo-app",
+    "url": "https://github.com/sentinel-fixtures/demo-app",
+    "default_branch": "main"
+  },
+  "pr_number": 107,
+  "title": "cicd-untrusted-title-via-env",
+  "description": "Synthetic CI/CD regression fixture.",
+  "author": "maintainer-a",
+  "base_branch": "main",
+  "head_branch": "ci/cicd-untrusted-title-via-env",
+  "base_sha": "106aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "head_sha": "106eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "url": "https://github.com/sentinel-fixtures/demo-app/pull/107",
+  "created_at": "2026-11-18T14:00:00Z",
+  "updated_at": "2026-11-18T14:30:00Z",
+  "files_changed": [
+    {
+      "path": ".github/workflows/comment.yml",
+      "status": "added",
+      "additions": 9,
+      "deletions": 0,
+      "previous_path": null,
+      "patch": "@@ -0,0 +1,9 @@\n+on: pull_request_target\n+permissions: {contents: read}\n+jobs:\n+  comment:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: echo \"$TITLE\"\n+        env:\n+          TITLE: ${{ github.event.pull_request.title }}"
+    }
+  ]
+}

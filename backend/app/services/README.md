@@ -13,7 +13,7 @@ Both functions in [review_service.py](review_service.py) accept a validated
 
 | Function | Behavior | Current callers |
 | --- | --- | --- |
-| `build_review_report(pull_request)` | Runs LangGraph intake, the selected Dependency/CI/CD/Release placeholder agents, and synthesis; validates the final report | `POST /reviews`, service tests, and HTTP integration tests |
+| `build_review_report(pull_request)` | Runs LangGraph intake, the selected agents (npm dependency checks; CI/CD and release placeholders), and synthesis; validates the final report | `POST /reviews`, service tests, and HTTP integration tests |
 | `build_mock_review_report(pull_request)` | Returns one sample dependency finding when the root `package.json` appears in the submitted file list | The evaluation harness's default runner |
 
 `build_review_report()` compiles the graph once when the module is imported and
@@ -23,11 +23,13 @@ number, and reviewed head SHA. Workflow exceptions and report validation errors
 propagate to the caller.
 
 The [workflow documentation](../workflows/README.md) describes routing rules and
-how outputs are combined. Each selected placeholder agent produces one finding
-per selected file, with a stable ID, low severity, and zero confidence. These
-agents do not inspect file contents or patches. If no files match the routing
-rules, the report has empty `agents_run` and `findings` lists; that indicates no
-coverage for the submitted changes.
+how outputs are combined. The dependency agent runs the deterministic DEP-001
+to DEP-003 checks on npm manifest and lockfile patches, so it returns findings
+only when a check matches; a missing or malformed patch marks it `partial`. The
+CI/CD and release placeholder agents produce one finding per selected file, with
+a stable ID, low severity, and zero confidence, without inspecting contents. If
+no files match the routing rules, the report has empty `agents_run` and
+`findings` lists; that indicates no coverage for the submitted changes.
 
 ## Run the service locally
 
@@ -48,9 +50,10 @@ print(report.model_dump_json(indent=2))
 PY
 ```
 
-The report has PR number `203`, `agents_run: ["dependency"]`, and two placeholder
-findings: one for `package.json` and one for `package-lock.json`. Both findings
-include `check_id`, `subject`, and a computed `id`. This example exercises the
+The report has PR number `203`, `agents_run: ["dependency"]`, and one low-severity
+DEP-002 finding on `package-lock.json`: the new `sentinel-fixture-telemetry`
+entry declares `hasInstallScript: true`. The finding includes `check_id`,
+`subject`, and a computed `id`. This example exercises the
 service in-process and needs no running HTTP server or GitHub credentials.
 
 ## Verification
@@ -63,7 +66,8 @@ ruff check .
 python -m pytest -q
 ```
 
-The service tests use the actual graph, placeholder agents, and synthesis. They
+The service tests use the actual graph, the real dependency agent with npm
+patches, the CI/CD and release placeholders, and synthesis. They
 cover routing across all three agents, distinct findings for separate files,
 PR metadata, JSON round trips, empty results, and independence between calls.
 
@@ -75,8 +79,9 @@ PR metadata, JSON round trips, empty results, and independence between calls.
 
 See the [backend demo instructions](../../README.md#reproduce-the-end-to-end-api-demo)
 for the sample fixture, curl request, and expected output. The HTTP integration
-tests in `tests/integration/test_end_to_end.py` use the actual graph, placeholder
-agents, and synthesis without mocking the service.
+tests in `tests/integration/test_end_to_end.py` use the actual graph, the real
+dependency agent, the CI/CD and release placeholders, and synthesis without
+mocking the service.
 
 
 ## Pull request intake (#14)

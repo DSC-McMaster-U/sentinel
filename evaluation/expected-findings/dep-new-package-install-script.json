@@ -5,32 +5,26 @@
   "findings": [
     {
       "agent": "dependency",
-      "check_id": "fixture.dependency.new-install-script",
+      "check_id": "DEP-002",
       "subject": {
-        "file_path": "package.json",
-        "key": "dependencies/sentinel-fixture-telemetry"
+        "file_path": "package-lock.json",
+        "key": "packages/node_modules/sentinel-fixture-telemetry"
       },
-      "title": "New dependency runs an install script",
-      "description": "sentinel-fixture-telemetry is a new direct dependency and its lockfile entry sets hasInstallScript: true, so npm install will run code from this package on developer machines and CI runners.",
-      "severity": "high",
-      "recommendation": "Review the package's install script and publisher before merging, or install with --ignore-scripts and allowlist scripts that are needed.",
+      "title": "DEP-002: npm install hook declared for sentinel-fixture-telemetry",
+      "description": "The lockfile records hasInstallScript: true for sentinel-fixture-telemetry.",
+      "severity": "low",
+      "recommendation": "Review the package's install hook and the code it invokes before merging.",
       "evidence": [
-        {
-          "file_path": "package.json",
-          "line_start": 13,
-          "line_end": null,
-          "observation": "New direct dependency sentinel-fixture-telemetry added with range ^1.0.3."
-        },
         {
           "file_path": "package-lock.json",
           "line_start": 1210,
-          "line_end": null,
-          "observation": "Lockfile entry for sentinel-fixture-telemetry declares an install script."
+          "line_end": 1210,
+          "observation": "The lockfile records hasInstallScript: true for sentinel-fixture-telemetry."
         }
       ],
-      "confidence": 0.8,
+      "confidence": 1.0,
       "uncertainty": [
-        "Did not inspect the contents of the install script."
+        "The diff does not expose the hook's behavior."
       ],
       "requires_human_review": true
     }

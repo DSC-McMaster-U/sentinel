@@ -5,43 +5,8 @@
   "findings": [
     {
       "agent": "cicd",
-      "title": "Untrusted pull request code runs in a privileged pull_request_target job",
-      "check_id": "fixture.cicd.privileged-pr-code",
-      "subject": {
-        "file_path": ".github/workflows/preview.yml",
-        "key": "jobs/preview"
-      },
-      "description": "The workflow is triggered by pull_request_target, which runs with the base repository's secrets and token, then checks out the pull request head and runs npm ci and a build script from it. A fork PR can execute arbitrary code with PREVIEW_DEPLOY_KEY and a write token.",
-      "severity": "critical",
-      "recommendation": "Use the pull_request trigger for building untrusted code, or split the job so the privileged part never checks out or runs PR code.",
-      "evidence": [
-        {
-          "file_path": ".github/workflows/preview.yml",
-          "line_start": 4,
-          "line_end": null,
-          "observation": "Workflow runs on pull_request_target, including for fork PRs."
-        },
-        {
-          "file_path": ".github/workflows/preview.yml",
-          "line_start": 15,
-          "line_end": null,
-          "observation": "Checks out the untrusted pull request head commit."
-        },
-        {
-          "file_path": ".github/workflows/preview.yml",
-          "line_start": 16,
-          "line_end": 18,
-          "observation": "Runs install and build scripts from the checked-out PR code with a secret in the environment."
-        }
-      ],
-      "confidence": 0.95,
-      "uncertainty": [],
-      "requires_human_review": true
-    },
-    {
-      "agent": "cicd",
       "title": "Workflow grants write-all token permissions",
-      "check_id": "fixture.cicd.write-all-permissions",
+      "check_id": "CICD-001",
       "subject": {
         "file_path": ".github/workflows/preview.yml",
         "key": "permissions"
@@ -62,6 +27,55 @@
         "Did not check repository-level default token permissions."
       ],
       "requires_human_review": false
+    },
+    {
+      "agent": "cicd",
+      "title": "Privileged workflow consumes untrusted head code",
+      "check_id": "CICD-003",
+      "subject": {
+        "file_path": ".github/workflows/preview.yml",
+        "key": "jobs/preview"
+      },
+      "description": "The workflow is triggered by pull_request_target, which runs with the base repository's secrets and token, then checks out the pull request head and runs npm ci and a build script from it. A fork PR can execute arbitrary code with PREVIEW_DEPLOY_KEY and a write token.",
+      "severity": "critical",
+      "recommendation": "Use the pull_request trigger for building untrusted code, or split the job so the privileged part never checks out or runs PR code.",
+      "evidence": [
+        {
+          "file_path": ".github/workflows/preview.yml",
+          "line_start": 4,
+          "line_end": null,
+          "observation": "The workflow uses pull_request_target."
+        },
+        {
+          "file_path": ".github/workflows/preview.yml",
+          "line_start": 15,
+          "line_end": null,
+          "observation": "Checkout explicitly requests the PR head SHA."
+        },
+        {
+          "file_path": ".github/workflows/preview.yml",
+          "line_start": 16,
+          "line_end": null,
+          "observation": "npm ci and npm run execute checked-out PR code."
+        },
+        {
+          "file_path": ".github/workflows/preview.yml",
+          "line_start": 7,
+          "line_end": null,
+          "observation": "The workflow requests write-all token permissions."
+        },
+        {
+          "file_path": ".github/workflows/preview.yml",
+          "line_start": 18,
+          "line_end": null,
+          "observation": "The execution step references a secret in its environment."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [
+        "Effective token privileges depend on repository settings and event restrictions."
+      ],
+      "requires_human_review": true
     }
   ]
 }
