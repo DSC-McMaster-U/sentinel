@@ -5,6 +5,7 @@ from mcp.server.context import ServerRequestContext
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.session import ServerSession
+
 from sentinel_mcp.adapters import (
     GitHubAdapter,
     GitHubAuthError,

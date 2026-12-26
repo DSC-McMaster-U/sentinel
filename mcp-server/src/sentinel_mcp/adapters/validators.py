@@ -28,3 +28,20 @@ def validate_expected_file_count(expected_file_count: int) -> int:
     ):
         raise GitHubInvalidInputError("expected_file_count must be >= 0")
     return expected_file_count
+
+
+def validate_ref(ref: str | None) -> str | None:
+    if ref is None or ref == "":
+        return None
+    if not isinstance(ref, str):
+        raise GitHubInvalidInputError("ref must be a valid git ref")
+
+    cleaned = ref.strip()
+    if (
+        not cleaned
+        or any(ch.isspace() for ch in cleaned)
+        or any(part in (".", "..") for part in cleaned.split("/"))
+    ):
+        raise GitHubInvalidInputError("ref must be a valid git ref")
+
+    return cleaned

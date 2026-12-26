@@ -1,5 +1,6 @@
 import httpx2
 import pytest
+
 from sentinel_mcp.adapters import (
     GitHubAdapter,
     GitHubAuthError,
@@ -107,6 +108,20 @@ async def test_get_repo_tree_validates_repository():
     ) as gh:
         with pytest.raises(GitHubInvalidInputError):
             await gh.get_repo_tree("not-a-repo")
+
+    assert captured == []
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("bad_ref", [".", "..", " . ", " .. ", "./main", "main/..", "   "])
+async def test_get_repo_tree_rejects_invalid_ref(bad_ref):
+    captured: list[httpx2.Request] = []
+
+    async with make_adapter(
+        httpx2.Response(200, json={"tree": [], "truncated": False}), captured
+    ) as gh:
+        with pytest.raises(GitHubInvalidInputError, match="ref"):
+            await gh.get_repo_tree("o/r", ref=bad_ref)
 
     assert captured == []
 

@@ -1,8 +1,10 @@
 import pytest
+
 from sentinel_mcp.adapters import GitHubInvalidInputError
 from sentinel_mcp.adapters.validators import (
     validate_expected_file_count,
     validate_pull_number,
+    validate_ref,
     validate_repo,
 )
 
@@ -47,3 +49,28 @@ def test_validate_expected_file_count_accepts_non_negative_integers(count):
 def test_validate_expected_file_count_rejects_invalid_values(bad_count):
     with pytest.raises(GitHubInvalidInputError, match="expected_file_count"):
         validate_expected_file_count(bad_count)
+
+
+@pytest.mark.parametrize(
+    ("ref", "expected"),
+    [
+        (None, None),
+        ("", None),
+        ("main", "main"),
+        ("  abc123def  ", "abc123def"),
+        ("feat/14#test", "feat/14#test"),
+        ("v1.0.0", "v1.0.0"),
+        ("release/1.2.3", "release/1.2.3"),
+    ],
+)
+def test_validate_ref_accepts_valid_refs(ref, expected):
+    assert validate_ref(ref) == expected
+
+
+@pytest.mark.parametrize(
+    "bad_ref",
+    [".", "..", " . ", " .. ", "./main", "main/..", "a/./b", "   ", "main branch"],
+)
+def test_validate_ref_rejects_invalid_refs(bad_ref):
+    with pytest.raises(GitHubInvalidInputError, match="ref"):
+        validate_ref(bad_ref)

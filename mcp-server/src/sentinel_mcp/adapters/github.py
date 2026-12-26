@@ -15,6 +15,7 @@ from sentinel_mcp.adapters.exceptions import (
 from sentinel_mcp.adapters.validators import (
     validate_expected_file_count,
     validate_pull_number,
+    validate_ref,
     validate_repo,
 )
 
@@ -73,7 +74,7 @@ class GitHubAdapter:
 
             if not isinstance(page, list) or (
                 isinstance(page, list)
-                and not all([isinstance(item, dict) for item in page])
+                and not all(isinstance(item, dict) for item in page)
             ):
                 raise GitHubUpstreamError("Expected a JSON array for PR changed files.")
 
@@ -168,7 +169,7 @@ class GitHubAdapter:
         self, repo: str, recursive: bool = True, ref: str | None = None
     ) -> dict[str, Any]:
         repo = validate_repo(repo)
-        raw_ref = ref or "HEAD"
+        raw_ref = validate_ref(ref) or "HEAD"
         tree_ref = quote(raw_ref, safe="")
 
         data = await self._get_json(

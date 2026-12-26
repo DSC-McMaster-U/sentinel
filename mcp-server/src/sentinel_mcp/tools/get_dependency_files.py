@@ -10,24 +10,20 @@ from sentinel_mcp.adapters import (
     GitHubUpstreamError,
 )
 from sentinel_mcp.app import AppContext, mcp
+from sentinel_mcp.schema import RepositoryFile, RepositoryFilesResult
 
 # from the backend. #TODO: figure out a better way to share code
-_DEPENDENCY_FILES = {"package.json", "package-lock.json", "yarn.lock", "pnpm-lock.yaml"}
+_DEPENDENCY_FILES = {
+    "package.json",
+    "package-lock.json",
+    "npm-shrinkwrap.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+}
 
 MAX_FILES = 20
 MAX_FILE_BYTES = 500_000
-
-
-class DependencyFile(BaseModel):
-    path: str
-    size: int
-    content: str | None = None
-    too_large: bool = False
-
-
-class DependencyFilesResult(BaseModel):
-    files: list[DependencyFile]
-    truncated: bool = False
+MAX_TOTAL_BYTES = 2_000_000
 
 
 class _TreeEntry(BaseModel, strict=True):
@@ -68,12 +64,15 @@ async def _find_dependency_files(
 @mcp.tool()
 async def get_dependency_files(
     repository: str, ctx: Context[AppContext], ref: str | None = None
-) -> DependencyFilesResult:
+) -> RepositoryFilesResult:
     """Return dependency manifest and lockfile contents for a repository ('owner/repo' format).
 
     ref is a branch, tag or commit SHA; the default branch is used if omitted.
-    At most 20 matching files are returned and 'truncated' is true if more exist or the tree was truncated.
-    Files over 500000 bytes have 'too_large' set and no content.
+    Prefer passing a commit SHA rather than a branch so the tree listing and file contents come from the same commit.
+    At most 20 matching files and 2,000,000 total downloaded bytes are returned;
+    'truncated' is true if more exist, the total byte budget is reached, or the
+    tree was truncated.
+    Files over 500,000 bytes have 'too_large' set and no content.
     """
 
     gh = ctx.request_context.lifespan_context.github
@@ -81,25 +80,31 @@ async def get_dependency_files(
     try:
         matches, tree_truncated = await _find_dependency_files(gh, repository, ref)
 
-        files: list[DependencyFile] = []
+        files: list[RepositoryFile] = []
+        total_bytes = 0
+        budget_truncated = False
         for entry in matches[:MAX_FILES]:
             if entry.size is None or entry.size < 0:
                 raise ToolError("GitHub API response mismatch.")
             if entry.size > MAX_FILE_BYTES:
                 files.append(
-                    DependencyFile(path=entry.path, size=entry.size, too_large=True)
+                    RepositoryFile(path=entry.path, size=entry.size, too_large=True)
                 )
                 continue
+            if total_bytes + entry.size > MAX_TOTAL_BYTES:
+                budget_truncated = True
+                break
             content = await gh.get_file_content(repository, entry.path, ref)
+            total_bytes += entry.size
             files.append(
-                DependencyFile(path=entry.path, size=entry.size, content=content)
+                RepositoryFile(path=entry.path, size=entry.size, content=content)
             )
     except GitHubAdapterError as ex:
         raise ToolError(ex.message) from ex
     except ValidationError as ex:
         raise ToolError("GitHub API response mismatch.") from ex
 
-    return DependencyFilesResult(
+    return RepositoryFilesResult(
         files=files,
-        truncated=tree_truncated or len(matches) > MAX_FILES,
+        truncated=tree_truncated or len(matches) > MAX_FILES or budget_truncated,
     )

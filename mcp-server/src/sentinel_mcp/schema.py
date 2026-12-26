@@ -40,3 +40,15 @@ class ChangedFile(BaseModel):
         if self.status is FileChangeStatus.renamed and not self.previous_path:
             raise ValueError("A renamed file requires previous_path")
         return self
+
+
+class RepositoryFile(BaseModel):
+    path: str
+    size: int
+    content: str | None = None
+    too_large: bool = False
+
+
+class RepositoryFilesResult(BaseModel):
+    files: list[RepositoryFile]
+    truncated: bool = False

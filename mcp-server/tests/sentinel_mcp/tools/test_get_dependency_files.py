@@ -6,6 +6,7 @@ from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.session import ServerSession
 from mcp_types import CallToolResult
+
 from sentinel_mcp.adapters import (
     GitHubAdapter,
     GitHubAuthError,
@@ -16,7 +17,11 @@ from sentinel_mcp.adapters import (
 )
 from sentinel_mcp.app import AppContext, mcp
 from sentinel_mcp.tools import get_dependency_files
-from sentinel_mcp.tools.get_dependency_files import MAX_FILE_BYTES, MAX_FILES
+from sentinel_mcp.tools.get_dependency_files import (
+    MAX_FILE_BYTES,
+    MAX_FILES,
+    MAX_TOTAL_BYTES,
+)
 
 
 @pytest.fixture
@@ -101,6 +106,7 @@ async def test_returns_only_allowlisted_dependency_files_including_nested():
     gh = repo_tree(
         tree_entry("package.json"),
         tree_entry("frontend/package-lock.json"),
+        tree_entry("api/npm-shrinkwrap.json"),
         tree_entry("services/web/yarn.lock"),
         tree_entry("packages/app/pnpm-lock.yaml"),
         tree_entry("README.md"),
@@ -118,6 +124,7 @@ async def test_returns_only_allowlisted_dependency_files_including_nested():
     assert [f.path for f in result.files] == [
         "package.json",
         "frontend/package-lock.json",
+        "api/npm-shrinkwrap.json",
         "services/web/yarn.lock",
         "packages/app/pnpm-lock.yaml",
     ]
@@ -199,6 +206,63 @@ async def test_file_count_is_capped_and_reported():
     assert len(result.files) == MAX_FILES
     assert len(gh.fetched) == MAX_FILES
     assert result.truncated is True
+
+
+@pytest.mark.anyio
+async def test_exact_total_byte_budget_is_not_marked_truncated():
+    count = MAX_TOTAL_BYTES // MAX_FILE_BYTES
+    remainder = MAX_TOTAL_BYTES % MAX_FILE_BYTES
+    entries = [
+        tree_entry(f"pkg{i}/package-lock.json", size=MAX_FILE_BYTES)
+        for i in range(count)
+    ]
+    if remainder:
+        entries.append(tree_entry("extra/package.json", size=remainder))
+    gh = repo_tree(*entries)
+
+    result = await get_dependency_files("o/r", make_ctx(gh))
+
+    assert len(result.files) == len(entries)
+    assert len(gh.fetched) == len(entries)
+    assert result.truncated is False
+
+
+@pytest.mark.anyio
+async def test_total_byte_budget_stops_downloads_and_marks_truncated():
+    count = MAX_TOTAL_BYTES // MAX_FILE_BYTES
+    entries = [
+        tree_entry(f"pkg{i}/package-lock.json", size=MAX_FILE_BYTES)
+        for i in range(count)
+    ]
+    entries.append(tree_entry("overflow/package.json", size=1))
+    entries.append(tree_entry("later/package.json", size=1))
+    gh = repo_tree(*entries)
+
+    result = await get_dependency_files("o/r", make_ctx(gh))
+
+    assert [f.path for f in result.files] == [
+        f"pkg{i}/package-lock.json" for i in range(count)
+    ]
+    assert len(gh.fetched) == count
+    assert result.truncated is True
+
+
+@pytest.mark.anyio
+async def test_oversized_file_does_not_consume_total_byte_budget():
+    gh = repo_tree(
+        tree_entry("huge/package-lock.json", size=MAX_TOTAL_BYTES + 1),
+        tree_entry("pkg/package.json", size=MAX_FILE_BYTES),
+    )
+
+    result = await get_dependency_files("o/r", make_ctx(gh))
+
+    huge, small = result.files
+    assert huge.too_large is True
+    assert huge.content is None
+    assert small.too_large is False
+    assert small.content == "content of pkg/package.json"
+    assert gh.fetched == [("o/r", "pkg/package.json", None)]
+    assert result.truncated is False
 
 
 @pytest.mark.anyio
