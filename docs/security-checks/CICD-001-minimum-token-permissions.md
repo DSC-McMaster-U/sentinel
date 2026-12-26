@@ -41,6 +41,29 @@ The rule cannot calculate effective permissions after organization/repository po
 
 Parse changed `.github/workflows/*.{yml,yaml}` files, retain source line numbers, and inspect workflow- and job-level `permissions`. Normalize `write-all`, `read-all`, and mapping values. Do not infer effective privileges from missing declarations.
 
+## Implemented behavior and remaining limitations (#16)
+
+The [shared input/status/identity policy](README.md#deterministic-cicd-implementation-16)
+applies. Both workflow and job `write-all` declarations are detected. An explicit
+map with two or more write scopes is treated as broad. Broad writes are medium,
+or high when the relevant workflow/job contains a visible secret/token reference
+or one of CICD-003's recognized PR/run head expressions. Merely using `pull_request`
+does not escalate severity; the focused write-all fixture remains medium.
+
+A single write scope receives a low, human-review finding only when visible run
+commands all match the supported build/install/test execution patterns. This is a
+necessity heuristic, not proof of excess access. Publishing, metadata and opaque
+custom-action jobs are not flagged just for a narrow scope. In particular, the
+[metadata labeler](../../evaluation/fixtures/safe/cicd-pull-request-target-labeler.json)
+remains safe. Missing permissions stay unknown; `{}`, read-only maps and `read-all`
+produce no permissions finding. Dynamic permission values are unsupported and
+produce incomplete/failure status rather than an assumption about privilege.
+
+Findings describe requested permissions, not guaranteed effective access. Repository
+policy, fork restrictions, job conditions and reusable-workflow permissions are not
+resolved. Job overrides are used when assessing execution and action-ref severity;
+workflow-level declarations are still reviewable even when jobs override them.
+
 ## References
 
 - [GitHub: Automatic token authentication and permissions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/automatic-token-authentication)

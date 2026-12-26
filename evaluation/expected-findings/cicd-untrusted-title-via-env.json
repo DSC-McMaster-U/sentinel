@@ -1,0 +1,6 @@
+{
+  "fixture": "safe/cicd-untrusted-title-via-env.json",
+  "label": "safe",
+  "summary": "Untrusted title is passed through env and expanded as quoted data.",
+  "findings": []
+}

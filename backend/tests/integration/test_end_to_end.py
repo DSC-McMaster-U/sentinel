@@ -30,7 +30,7 @@ def test_sample_pr_runs_complete_workflow(sample_pr: dict) -> None:
     assert report.requires_human_review
     expected = {
         ("DEP-001", "package.json", "medium"),
-        ("mock.cicd.file-changed", ".github/workflows/ci.yml", "low"),
+        ("CICD-001", ".github/workflows/ci.yml", "medium"),
         ("mock.release.file-changed", "Dockerfile", "low"),
     }
     assert len(report.findings) == len(expected)

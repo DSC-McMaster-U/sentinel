@@ -33,9 +33,10 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "status": "modified",
-      "additions": 1,
-      "deletions": 1
+      "status": "added",
+      "additions": 8,
+      "deletions": 0,
+      "patch": "@@ -0,0 +1,8 @@\n+name: CI\n+on: pull_request\n+permissions: write-all\n+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: npm test"
     },
     {
       "path": "Dockerfile",

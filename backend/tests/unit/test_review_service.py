@@ -18,6 +18,10 @@ def sample_pr() -> PullRequestInput:
             '@@ -1,5 +1,5 @@\n {\n   "dependencies": {\n'
             '-    "lodash": "4.17.20"\n+    "lodash": "4.17.21"\n   }\n }\n'
         ),
+        ".github/workflows/ci.yml": (
+            "@@ -0,0 +1,8 @@\n+name: CI\n+on: pull_request\n+permissions: write-all\n"
+            "+jobs:\n+  build:\n+    runs-on: ubuntu-latest\n+    steps:\n+      - run: npm test"
+        ),
     }
     return PullRequestInput.model_validate(
         {
@@ -41,9 +45,9 @@ def sample_pr() -> PullRequestInput:
             "files_changed": [
                 {
                     "path": path,
-                    "status": "modified",
-                    "additions": 1,
-                    "deletions": 1,
+                    "status": "added" if path.endswith("ci.yml") else "modified",
+                    "additions": 8 if path.endswith("ci.yml") else 1,
+                    "deletions": 0 if path.endswith("ci.yml") else 1,
                     "patch": manifest_patches.get(path),
                 }
                 for path in (

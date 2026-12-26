@@ -84,8 +84,9 @@ including the generated timestamp, findings, and finding IDs, are also returned)
 ```
 
 The report contains a medium-severity DEP-001 finding for `crossenv` in
-`package.json` and two low-severity placeholder findings for
-`.github/workflows/ci.yml` and `Dockerfile`. The routine dependency bump in
+`package.json`, a medium-severity CICD-001 finding for `permissions: write-all`
+in `.github/workflows/ci.yml`, and a low-severity placeholder finding for
+`Dockerfile`. The routine dependency bump in
 `web/package.json` yields an empty result. Routing skips `README.md`.
 Each finding includes `check_id`, `subject`, evidence, and a stable `id`.
 
