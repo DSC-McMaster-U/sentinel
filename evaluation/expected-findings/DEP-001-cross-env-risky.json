@@ -5,26 +5,26 @@
   "findings": [
     {
       "agent": "dependency",
-      "check_id": "fixture.dependency.unintended-package-selection",
+      "check_id": "DEP-001",
       "subject": {
         "file_path": "package.json",
         "key": "devDependencies/crossenv"
       },
-      "title": "DEP-001: Unintended package selection \u2014 crossenv instead of cross-env",
-      "description": "The PR intends to use the cross-env project but adds crossenv in package.json. The official project identifies cross-env as its npm distribution, so the selected package does not match the stated intent.",
+      "title": "DEP-001: Known npm lookalike crossenv resembles cross-env",
+      "description": "devDependencies declares 'crossenv' at '*'. The bundled incident record identifies it as a lookalike of cross-env. https://blog.npmjs.org/post/163723642530/crossenv-malware-on-the-npm-registry",
       "severity": "medium",
-      "recommendation": "Replace crossenv with the intended cross-env package after verifying the official distribution and selecting a suitable version.",
+      "recommendation": "Verify the intended package and use the official cross-env distribution if that is the project you need.",
       "evidence": [
         {
           "file_path": "package.json",
           "line_start": 5,
           "line_end": 5,
-          "observation": "The added devDependency is crossenv with range *. The PR title explicitly names cross-env. The official installation guide at https://github.com/kentcdodds/cross-env#installation identifies cross-env and links to https://www.npmjs.com/package/cross-env."
+          "observation": "devDependencies declares 'crossenv' at '*'. The bundled incident record identifies it as a lookalike of cross-env. https://blog.npmjs.org/post/163723642530/crossenv-malware-on-the-npm-registry"
         }
       ],
       "confidence": 0.95,
       "uncertainty": [
-        "No resolved version or package payload was inspected; this finding establishes an identity mismatch, not current malicious behavior."
+        "The diff cannot establish the author's intent or current package behavior."
       ],
       "requires_human_review": true
     }

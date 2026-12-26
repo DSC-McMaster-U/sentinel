@@ -27,28 +27,24 @@ def test_sample_pr_runs_complete_workflow(sample_pr: dict) -> None:
     assert report.commit_sha == sample_pr["head_sha"]
     assert set(report.agents_run) == {"dependency", "cicd", "release"}
     assert report.agents_failed == report.agents_partial == []
-    assert not report.requires_human_review
+    assert report.requires_human_review
     expected = {
-        ("dependency", "package.json"),
-        ("dependency", "web/package.json"),
-        ("cicd", ".github/workflows/ci.yml"),
-        ("release", "Dockerfile"),
+        ("DEP-001", "package.json", "medium"),
+        ("mock.cicd.file-changed", ".github/workflows/ci.yml", "low"),
+        ("mock.release.file-changed", "Dockerfile", "low"),
     }
     assert len(report.findings) == len(expected)
-    assert {(f.agent, f.subject.file_path) for f in report.findings} == expected
+    assert {(f.check_id, f.subject.file_path, f.severity) for f in report.findings} == expected
     assert len({f.id for f in report.findings}) == len(expected)
     for finding in report.findings:
-        assert finding.check_id == f"mock.{finding.agent}.file-changed"
         assert finding.evidence[0].file_path == finding.subject.file_path
-        assert finding.severity == "low"
-        assert finding.confidence == 0.0
 
 
 def test_successive_http_reviews_do_not_retain_findings(sample_pr: dict) -> None:
     with TestClient(app) as client:
         first = client.post("/reviews", json=sample_pr)
         assert first.status_code == 200
-        assert len(first.json()["findings"]) == 4
+        assert len(first.json()["findings"]) == 3
 
         sample_pr["files_changed"] = [sample_pr["files_changed"][-1]]  # README.md
         sample_pr["head_sha"] = "later789"

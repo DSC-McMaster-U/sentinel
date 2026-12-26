@@ -1,8 +1,8 @@
 # backend/
 
 The Sentinel backend: a Python FastAPI service that accepts pull request data
-and returns structured security findings. `POST /reviews` runs the LangGraph workflow with placeholder agents and
-returns a validated `ReviewReport`.
+and returns structured security findings. `POST /reviews` runs the LangGraph workflow (deterministic npm dependency checks;
+CI/CD and release placeholders) and returns a validated `ReviewReport`.
 
 | Path | What goes here | Primary owners |
 | --- | --- | --- |
@@ -36,18 +36,20 @@ and install the backend dependencies.
 
 `app.services.review_service.build_review_report()` accepts a `PullRequestInput`
 and returns a validated `ReviewReport` from the LangGraph workflow. It routes
-files to the existing placeholder agents and combines their outputs through
-synthesis.
+files to the dependency agent, which checks npm diffs, and the CI/CD and
+release placeholder agents, then combines their outputs through synthesis.
 
 See the [review service guide](app/services/README.md) for a runnable fixture
 example, expected output, test commands, and the remaining API integration work.
 The example runs locally without an HTTP server or GitHub credentials. Its
-findings demonstrate the workflow; the placeholder agents do not analyze code.
+dependency finding comes from a real check; the CI/CD and release placeholders
+do not analyze code.
 
 ## Reproduce the end-to-end API demo
 
 This demo needs no GitHub credentials, LLM keys, or external services. The
-placeholder agents report changed files without analyzing their contents.
+dependency agent inspects npm diffs. The CI/CD and release agents report
+changed files using placeholders.
 
 From the repository root, after installing the backend dependencies:
 
@@ -77,20 +79,20 @@ including the generated timestamp, findings, and finding IDs, are also returned)
   "agents_run": ["dependency", "cicd", "release"],
   "agents_failed": [],
   "agents_partial": [],
-  "requires_human_review": false
+  "requires_human_review": true
 }
 ```
 
-The report contains four distinct low-severity, zero-confidence placeholder
-findings: dependency findings for `package.json` and `web/package.json`, a CI/CD
-finding for `.github/workflows/ci.yml`, and a release finding for `Dockerfile`.
-`README.md` is ignored. Agent list order should not be relied on. Each finding
-includes `check_id`, `subject`, evidence, and a computed stable `id`.
+The report contains a medium-severity DEP-001 finding for `crossenv` in
+`package.json` and two low-severity placeholder findings for
+`.github/workflows/ci.yml` and `Dockerfile`. The routine dependency bump in
+`web/package.json` yields an empty result. Routing skips `README.md`.
+Each finding includes `check_id`, `subject`, evidence, and a stable `id`.
 
 You can also paste the fixture into `POST /reviews` in the
 [interactive API docs](http://127.0.0.1:8000/docs). Unrelated files yield empty
 `agents_run` and `findings` lists; missing required fields yield HTTP `422`.
-Empty findings indicate no selected checks, not a security guarantee.
+A routed agent can also return an empty findings list when its checks find no match.
 
 To verify the same HTTP-to-workflow path without starting a server, run from
 `backend/` with the environment active:
