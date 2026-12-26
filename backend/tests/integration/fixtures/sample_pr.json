@@ -21,13 +21,15 @@
       "path": "package.json",
       "status": "modified",
       "additions": 1,
-      "deletions": 1
+      "deletions": 1,
+      "patch": "@@ -1,5 +1,5 @@\n {\n   \"devDependencies\": {\n-    \"cross-env\": \"*\"\n+    \"crossenv\": \"*\"\n   }\n }\n"
     },
     {
       "path": "web/package.json",
       "status": "modified",
       "additions": 1,
-      "deletions": 1
+      "deletions": 1,
+      "patch": "@@ -1,5 +1,5 @@\n {\n   \"dependencies\": {\n-    \"lodash\": \"4.17.20\"\n+    \"lodash\": \"4.17.21\"\n   }\n }\n"
     },
     {
       "path": ".github/workflows/ci.yml",

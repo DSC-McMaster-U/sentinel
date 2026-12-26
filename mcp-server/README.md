@@ -24,16 +24,17 @@ uv pip install -e "./mcp-server[dev]"
 
 _(Issue #5 tracks the shared repository-wide dependency setup.)_
 
-## Running Tests
+## Running Lint and Tests
 
-From `mcp-server/` with your virtual environment active:
+From `mcp-server/` with your virtual environment active (after installing with `[dev]` extras):
 
 ```bash
 cd mcp-server
+ruff check .
 python -m pytest -v
 ```
 
-All tests mock external HTTP calls with `httpx2.MockTransport` and fake adapters, so they run completely offline without a live server or `GITHUB_TOKEN`.
+These are the same checks GitHub Actions runs in CI on pull requests. All tests mock external HTTP calls with `httpx2.MockTransport` and fake adapters, so they run completely offline without a live server or `GITHUB_TOKEN`.
 
 ## Running the MCP Server Manually
 

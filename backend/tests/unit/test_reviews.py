@@ -30,12 +30,21 @@ def sample_pr() -> dict:
         "created_at": "2026-11-10T12:00:00Z",
         "updated_at": "2026-11-10T12:05:00Z",
         "files_changed": [
-            {"path": "package.json", "status": "modified", "additions": 1, "deletions": 1}
+            {
+                "path": "package.json",
+                "status": "modified",
+                "additions": 1,
+                "deletions": 1,
+                "patch": (
+                    '@@ -1,5 +1,5 @@\n {\n   "devDependencies": {\n'
+                    '-    "cross-env": "*"\n+    "crossenv": "*"\n   }\n }\n'
+                ),
+            }
         ],
     }
 
 
-def test_review_returns_placeholder_dependency_finding(sample_pr: dict) -> None:
+def test_review_returns_real_dependency_finding(sample_pr: dict) -> None:
     response = client.post("/reviews", json=sample_pr)
 
     assert response.status_code == 200
@@ -44,8 +53,10 @@ def test_review_returns_placeholder_dependency_finding(sample_pr: dict) -> None:
     assert report.repo_url == sample_pr["repository"]["url"]
     assert report.commit_sha == sample_pr["head_sha"]
     assert report.agents_run == ["dependency"]
+    assert report.agents_partial == []
     assert len(report.findings) == 1
     assert report.findings[0].agent == "dependency"
+    assert report.findings[0].check_id == "DEP-001"
     assert report.findings[0].evidence[0].file_path == "package.json"
     assert response.json()["findings"][0]["id"] == report.findings[0].id
 
