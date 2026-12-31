@@ -28,3 +28,11 @@ def validate_expected_file_count(expected_file_count: int) -> int:
     ):
         raise GitHubInvalidInputError("expected_file_count must be >= 0")
     return expected_file_count
+
+
+def validate_path(path: str) -> str:
+    if path.startswith("/"):
+        raise GitHubInvalidInputError("path must not start with '/'")
+    if any(segment in (".", "..") for segment in path.split("/")):
+        raise GitHubInvalidInputError("path must not contain '.' or '..' segments")
+    return path
