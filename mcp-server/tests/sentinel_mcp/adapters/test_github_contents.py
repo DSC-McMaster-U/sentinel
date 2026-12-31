@@ -2,6 +2,7 @@ import base64
 
 import httpx2
 import pytest
+
 from sentinel_mcp.adapters import (
     GitHubAdapter,
     GitHubInvalidInputError,

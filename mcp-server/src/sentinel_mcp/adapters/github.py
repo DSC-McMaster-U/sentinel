@@ -1,6 +1,7 @@
 import base64
 import binascii
 import os
+import re
 from types import TracebackType
 from typing import Any, Self
 from urllib.parse import quote
@@ -161,7 +162,12 @@ class GitHubAdapter:
         ):
             raise GitHubUpstreamError(error_message)
         try:
-            raw = base64.b64decode(data["content"], validate=True)
+            # GitHub wraps base64 content across multiple lines; strip the
+            # whitespace before a strict decode so wrapping isn't mistaken
+            # for invalid content, while still rejecting genuinely malformed
+            # base64 instead of silently truncating it.
+            content = re.sub(r"\s", "", data["content"])
+            raw = base64.b64decode(content, validate=True)
         except (ValueError, binascii.Error) as ex:
             raise GitHubUpstreamError(error_message) from ex
         return raw.decode("utf-8", errors="replace")
