@@ -54,8 +54,8 @@ synchronous synthesis callable:
 - Return `failure` or `partial` through the shared `AgentOutput` contract when
   analysis is incomplete. Unhandled exceptions propagate and stop the invocation.
 
-Once the node owners provide their functions, integration can wire them this way
-(the four node variables below are supplied by those owners):
+Callers supply agent and synthesis functions when constructing the graph
+(the four node variables below represent those functions):
 
 ```python
 from app.workflows.graph import build_review_graph
@@ -73,7 +73,12 @@ report = result["report"]  # ReviewReport
 ```
 
 Pass only the new PR on each invocation. The compiled graph has no checkpointer;
-reusing it does not retain previous reviews. API-to-workflow wiring belongs to #9.
+reusing it does not retain previous reviews.
+
+The [review service](../services/README.md) provides `build_review_report()` to
+run this graph with the existing placeholder agents and synthesis node.
+`POST /reviews` calls this service. HTTP integration tests exercise the complete
+API-to-workflow path; see the [backend demo](../../README.md#reproduce-the-end-to-end-api-demo).
 
 ## Local verification
 

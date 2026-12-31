@@ -5,7 +5,10 @@ WORKDIR /app
 
 # Install dependencies before copying code so Docker can reuse this layer.
 COPY backend/requirements.txt ./
-RUN python -m pip install --no-cache-dir -r requirements.txt
+# Intake imports sentinel_mcp directly; install the local package with its source.
+COPY mcp-server/pyproject.toml ./mcp-server/
+COPY mcp-server/src/ ./mcp-server/src/
+RUN python -m pip install --no-cache-dir -r requirements.txt ./mcp-server
 
 COPY backend/ruff.toml ./
 COPY backend/app/ ./app/

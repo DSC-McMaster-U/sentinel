@@ -5,12 +5,12 @@
   "findings": [
     {
       "agent": "cicd",
-      "check_id": "fixture.cicd.unpinned-action",
+      "check_id": "CICD-002",
       "subject": {
         "file_path": ".github/workflows/deploy.yml",
-        "key": "jobs/deploy/steps/uses/example-org/deploy-to-cloud"
+        "key": "jobs/deploy/steps/index/0/uses"
       },
-      "title": "Third-party deployment action is not pinned to a commit SHA",
+      "title": "External action is not pinned to a full commit SHA",
       "description": "The workflow references example-org/deploy-to-cloud@v2 by a movable tag and passes it DEPLOY_TOKEN. If the tag or action source is compromised, the changed code could access the production credential.",
       "severity": "high",
       "recommendation": "Verify the action source and pin it to a reviewed full-length commit SHA. Rotate the deployment token if untrusted action code may already have run.",
@@ -18,13 +18,13 @@
         {
           "file_path": ".github/workflows/deploy.yml",
           "line_start": 11,
-          "line_end": 11,
+          "line_end": null,
           "observation": "The external action is referenced by mutable tag v2."
         },
         {
           "file_path": ".github/workflows/deploy.yml",
           "line_start": 13,
-          "line_end": 13,
+          "line_end": null,
           "observation": "The action receives the DEPLOY_TOKEN secret."
         }
       ],

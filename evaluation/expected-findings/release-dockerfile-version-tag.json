@@ -1,0 +1,30 @@
+{
+  "fixture": "risky/release-dockerfile-version-tag.json",
+  "label": "risky",
+  "summary": "A complete version tag without a digest is low severity because the tag remains mutable.",
+  "findings": [
+    {
+      "agent": "release",
+      "check_id": "fixture.release.unpinned-base-image",
+      "subject": {
+        "file_path": "Dockerfile",
+        "key": "stage/default/base-image"
+      },
+      "title": "Version-tagged base image lacks a digest pin",
+      "description": "FROM node:20.11.1 identifies a complete version but the registry can still reassign its tag.",
+      "severity": "low",
+      "recommendation": "Keep the version tag and pin a reviewed SHA-256 digest.",
+      "evidence": [
+        {
+          "file_path": "Dockerfile",
+          "line_start": 1,
+          "line_end": 1,
+          "observation": "The full version tag 20.11.1 has no @sha256 digest."
+        }
+      ],
+      "confidence": 0.95,
+      "uncertainty": [],
+      "requires_human_review": false
+    }
+  ]
+}

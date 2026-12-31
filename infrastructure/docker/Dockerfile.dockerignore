@@ -1,4 +1,4 @@
-# Send only the backend files needed to build the development image.
+# Send only the backend and MCP package files needed for the development image.
 **
 !backend/
 !backend/requirements.txt
@@ -9,3 +9,9 @@
 !backend/tests/
 !backend/tests/**/
 !backend/tests/**
+
+!mcp-server/
+!mcp-server/pyproject.toml
+!mcp-server/src/
+!mcp-server/src/**/
+!mcp-server/src/**/*.py
