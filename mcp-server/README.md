@@ -38,6 +38,29 @@ Returns the full contents of the GitHub Actions workflow files in a repository.
 - Paths are validated: a leading `/` or a `.`/`..` path segment is rejected.
 - **Permissions:** read-only. A fine-grained `GITHUB_TOKEN` needs only **Contents: Read**; public repositories work without a token.
 
+### `get_dependency_files`
+
+Returns the full contents of supported dependency manifests and lockfiles in a repository.
+
+| Input        | Required | Description                                                                                                              |
+| ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `repository` | Yes      | `owner/repo`                                                                                                             |
+| `ref`        | No       | Branch, tag or commit SHA. Defaults to default branch. Prefer passing a commit SHA so tree and file contents stay in sync |
+
+| Output              | Description                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `files[].path`      | Repository-relative path of the dependency file                                                                                     |
+| `files[].size`      | Size in bytes                                                                                                                       |
+| `files[].content`   | File text, or `null` if the file is too large                                                                                       |
+| `files[].too_large` | `true` if the file is over 500,000 bytes (not downloaded)                                                                           |
+| `truncated`         | `true` if more than 20 matching files exist, the 2,000,000-byte total download budget is reached, or GitHub's tree was truncated    |
+
+- Matches `package.json`, `package-lock.json`, `npm-shrinkwrap.json`, `yarn.lock`, and `pnpm-lock.yaml` across root and nested directories, excluding symlinks and paths inside `node_modules`.
+- Prefer passing a commit SHA rather than a branch name for `ref` so the tree listing and downloaded file contents come from the same commit.
+- An empty repository or a repository with no matching dependency files returns an empty `files` list.
+- A missing or inaccessible repository or ref, rate limits and other API failures return a tool error.
+- **Permissions:** read-only. A fine-grained `GITHUB_TOKEN` needs only **Contents: Read**; public repositories work without a token.
+
 ## Local Setup
 
 From the repository root, create and activate a virtual environment if not created already, then install `mcp-server` in editable mode:
