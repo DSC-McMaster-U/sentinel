@@ -73,6 +73,28 @@ async def test_list_directory_validates_repository():
 
 
 @pytest.mark.anyio
+@pytest.mark.parametrize(
+    "bad_path",
+    ["/etc/passwd", "..", "../secrets.env", "a/../../secrets.env", "./ci.yml"],
+)
+async def test_list_directory_rejects_path_traversal(bad_path):
+    async with make_adapter(httpx2.Response(200, json=[])) as gh:
+        with pytest.raises(GitHubInvalidInputError, match="path"):
+            await gh.list_directory("o/r", bad_path)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    "bad_path",
+    ["/etc/passwd", "..", "../secrets.env"],
+)
+async def test_get_file_content_rejects_path_traversal(bad_path):
+    async with make_adapter(httpx2.Response(200, json={})) as gh:
+        with pytest.raises(GitHubInvalidInputError, match="path"):
+            await gh.get_file_content("o/r", bad_path)
+
+
+@pytest.mark.anyio
 async def test_get_file_content_decodes_base64():
     text = "name: CI\non: [push]\n" * 10
     # GitHub wraps base64 content across several lines
@@ -107,6 +129,17 @@ async def test_get_file_content_escapes_special_characters_in_path():
     ],
 )
 async def test_get_file_content_rejects_unexpected_response(payload):
+    async with make_adapter(httpx2.Response(200, json=payload)) as gh:
+        with pytest.raises(GitHubUpstreamError, match="file content"):
+            await gh.get_file_content("o/r", "a.yml")
+
+
+@pytest.mark.anyio
+async def test_get_file_content_rejects_invalid_base64_instead_of_returning_empty():
+    # Without validate=True, b64decode silently drops invalid characters and
+    # can return b"" instead of raising, hiding a malformed upstream response.
+    payload = {"encoding": "base64", "content": "not valid base64!!!"}
+
     async with make_adapter(httpx2.Response(200, json=payload)) as gh:
         with pytest.raises(GitHubUpstreamError, match="file content"):
             await gh.get_file_content("o/r", "a.yml")

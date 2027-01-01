@@ -45,3 +45,11 @@ def validate_ref(ref: str | None) -> str | None:
         raise GitHubInvalidInputError("ref must be a valid git ref")
 
     return cleaned
+
+
+def validate_path(path: str) -> str:
+    if path.startswith("/"):
+        raise GitHubInvalidInputError("path must not start with '/'")
+    if any(segment in (".", "..") for segment in path.split("/")):
+        raise GitHubInvalidInputError("path must not contain '.' or '..' segments")
+    return path

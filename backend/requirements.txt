@@ -16,3 +16,6 @@ ruff==0.17.5
 
 # Provides the LLM and agent framework used by the backend.
 langgraph==1.2.22
+
+# Parses workflow YAML without executing constructors or workflow code.
+PyYAML==6.0.3

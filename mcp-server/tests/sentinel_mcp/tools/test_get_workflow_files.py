@@ -28,9 +28,15 @@ def entry(name: str, *, size: int = 10, type: str = "file") -> dict[str, Any]:
 
 
 class FakeGitHubAdapter:
-    def __init__(self, listings: dict[str, Any], file_error: Exception | None = None):
+    def __init__(
+        self,
+        listings: dict[str, Any],
+        file_error: Exception | None = None,
+        file_errors: dict[str, Exception] | None = None,
+    ):
         self.listings = listings
         self.file_error = file_error
+        self.file_errors = file_errors or {}
         self.listed: list[tuple[str, str | None]] = []
         self.fetched: list[tuple[str, str | None]] = []
 
@@ -43,6 +49,8 @@ class FakeGitHubAdapter:
 
     async def get_file_content(self, repo: str, path: str, ref: str | None = None):
         self.fetched.append((path, ref))
+        if path in self.file_errors:
+            raise self.file_errors[path]
         if self.file_error is not None:
             raise self.file_error
         return f"content of {path}"
@@ -172,14 +180,42 @@ async def test_listing_errors_become_tool_errors(error):
 
 
 @pytest.mark.anyio
-async def test_file_download_error_becomes_tool_error():
+async def test_file_download_error_is_reported_per_file_not_raised():
     gh = FakeGitHubAdapter(
-        {".github/workflows": [entry("ci.yml")]},
-        file_error=GitHubRateLimitError("GitHub API rate limit exceeded."),
+        {".github/workflows": [entry("ci.yml"), entry("release.yaml")]},
+        file_error=GitHubUpstreamError("Unexpected file content response from GitHub."),
     )
 
-    with pytest.raises(ToolError, match="rate limit"):
-        await get_workflow_files("o/r", make_ctx(gh))
+    result = await get_workflow_files("o/r", make_ctx(gh))
+
+    assert len(result.files) == 2
+    for file in result.files:
+        assert file.content is None
+        assert file.error == "Unexpected file content response from GitHub."
+
+
+@pytest.mark.anyio
+async def test_submodule_masquerading_as_file_does_not_block_other_workflows():
+    # GitHub lists some submodules as type "file" with size 0; fetching their
+    # content fails even though the directory listing looked fine.
+    gh = FakeGitHubAdapter(
+        {".github/workflows": [entry("ci.yml", size=0), entry("release.yaml")]},
+        file_errors={
+            ".github/workflows/ci.yml": GitHubUpstreamError(
+                "Unexpected file content response from GitHub."
+            )
+        },
+    )
+
+    result = await get_workflow_files("o/r", make_ctx(gh))
+
+    assert len(result.files) == 2
+    broken, ok = result.files
+    assert broken.path == ".github/workflows/ci.yml"
+    assert broken.content is None
+    assert broken.error is not None
+    assert ok.path == ".github/workflows/release.yaml"
+    assert ok.content == "content of .github/workflows/release.yaml"
 
 
 @pytest.mark.anyio

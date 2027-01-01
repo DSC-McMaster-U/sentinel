@@ -21,6 +21,7 @@ class WorkflowFile(BaseModel):
     size: int
     content: str | None = None
     too_large: bool = False
+    error: str | None = None
 
 
 class WorkflowFilesResult(BaseModel):
@@ -57,9 +58,14 @@ async def get_workflow_files(
 ) -> WorkflowFilesResult:
     """Return GitHub Actions workflow files of a repository ('owner/repo' format).
 
-    ref is a branch, tag or commit SHA; the default branch is used if omitted.
+    ref is a branch, tag or commit SHA; agents reviewing a pull request
+    should pass the PR head commit SHA so results reflect the PR's code.
+    The default branch is used if ref is omitted.
     At most 20 files are returned and 'truncated' is true if there are more.
-    Files over 100000 bytes have 'too_large' set and no content.
+    Files over 100000 bytes have 'too_large' set and no content. An entry
+    that cannot be read as a file (for example, a submodule placed under
+    .github/workflows with a workflow-like name) is returned with 'error'
+    set instead of failing the whole call.
     """
 
     gh = ctx.request_context.lifespan_context.github
@@ -77,7 +83,11 @@ async def get_workflow_files(
             if entry.size > MAX_FILE_BYTES:
                 files.append(WorkflowFile(path=path, size=entry.size, too_large=True))
                 continue
-            content = await gh.get_file_content(repository, path, ref)
+            try:
+                content = await gh.get_file_content(repository, path, ref)
+            except GitHubAdapterError as ex:
+                files.append(WorkflowFile(path=path, size=entry.size, error=ex.message))
+                continue
             files.append(WorkflowFile(path=path, size=entry.size, content=content))
     except GitHubAdapterError as ex:
         raise ToolError(ex.message) from ex

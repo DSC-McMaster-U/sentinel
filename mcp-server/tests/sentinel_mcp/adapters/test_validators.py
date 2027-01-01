@@ -3,6 +3,7 @@ import pytest
 from sentinel_mcp.adapters import GitHubInvalidInputError
 from sentinel_mcp.adapters.validators import (
     validate_expected_file_count,
+    validate_path,
     validate_pull_number,
     validate_ref,
     validate_repo,
@@ -74,3 +75,28 @@ def test_validate_ref_accepts_valid_refs(ref, expected):
 def test_validate_ref_rejects_invalid_refs(bad_ref):
     with pytest.raises(GitHubInvalidInputError, match="ref"):
         validate_ref(bad_ref)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["", "README.md", ".github/workflows/ci.yml", "a/b/c.txt", "..github/ci.yml"],
+)
+def test_validate_path_accepts_normal_paths(path):
+    assert validate_path(path) == path
+
+
+@pytest.mark.parametrize(
+    "bad_path",
+    [
+        "/etc/passwd",
+        "/README.md",
+        "..",
+        "../secrets.env",
+        "a/../../secrets.env",
+        ".github/../../../etc/passwd",
+        "./ci.yml",
+    ],
+)
+def test_validate_path_rejects_traversal(bad_path):
+    with pytest.raises(GitHubInvalidInputError, match="path"):
+        validate_path(bad_path)

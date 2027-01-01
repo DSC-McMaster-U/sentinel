@@ -1,5 +1,7 @@
 import base64
+import binascii
 import os
+import re
 from types import TracebackType
 from typing import Any, Self
 from urllib.parse import quote
@@ -14,6 +16,7 @@ from sentinel_mcp.adapters.exceptions import (
 )
 from sentinel_mcp.adapters.validators import (
     validate_expected_file_count,
+    validate_path,
     validate_pull_number,
     validate_ref,
     validate_repo,
@@ -133,7 +136,11 @@ class GitHubAdapter:
     async def list_directory(
         self, repo: str, path: str, ref: str | None = None
     ) -> list[dict[str, Any]]:
-        """List one repository directory. An empty path lists the root."""
+        """List one repository directory. An empty path lists the root.
+
+        ref is a branch, tag, or commit SHA; agents reviewing a pull request
+        should pass the PR head commit SHA so results reflect the PR's code.
+        """
         data = await self._get_contents(repo, path, ref)
         if not isinstance(data, list) or not all(isinstance(i, dict) for i in data):
             raise GitHubUpstreamError("Expected a directory listing from GitHub.")
@@ -142,7 +149,11 @@ class GitHubAdapter:
     async def get_file_content(
         self, repo: str, path: str, ref: str | None = None
     ) -> str:
-        """Return one repository file as text. GitHub inlines files up to 1 MB."""
+        """Return one repository file as text. GitHub inlines files up to 1 MB.
+
+        ref is a branch, tag, or commit SHA; agents reviewing a pull request
+        should pass the PR head commit SHA so results reflect the PR's code.
+        """
         data = await self._get_contents(repo, path, ref)
         error_message = "Unexpected file content response from GitHub."
         if (
@@ -152,13 +163,19 @@ class GitHubAdapter:
         ):
             raise GitHubUpstreamError(error_message)
         try:
-            raw = base64.b64decode(data["content"])
-        except ValueError as ex:
+            # GitHub wraps base64 content across multiple lines; strip the
+            # whitespace before a strict decode so wrapping isn't mistaken
+            # for invalid content, while still rejecting genuinely malformed
+            # base64 instead of silently truncating it.
+            content = re.sub(r"\s", "", data["content"])
+            raw = base64.b64decode(content, validate=True)
+        except (ValueError, binascii.Error) as ex:
             raise GitHubUpstreamError(error_message) from ex
         return raw.decode("utf-8", errors="replace")
 
     async def _get_contents(self, repo: str, path: str, ref: str | None) -> Any:
         repo = validate_repo(repo)
+        path = validate_path(path)
         return await self._get_json(
             f"/repos/{repo}/contents/{quote(path)}",
             params={"ref": ref} if ref else None,
